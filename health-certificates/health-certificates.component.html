@@ -1,0 +1,678 @@
+<!-- health-certificates.component.html -->
+<div class="health-certificates-container">
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- HEADER -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-title">
+        <div class="title-icon">
+          <i class="fas fa-file-medical"></i>
+        </div>
+        <div class="title-text">
+          <h1>الشهادات الصحية</h1>
+          <p>إدارة ومتابعة الشهادات الصحية للموظفين</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-alert" (click)="openAlertModal()" [class.has-alerts]="getTotalAlerts() > 0">
+          <i class="fas fa-bell"></i>
+          <span>التنبيهات</span>
+          <span class="alert-badge" *ngIf="getTotalAlerts() > 0">{{ getTotalAlerts() }}</span>
+        </button>
+        <button class="btn-upload" (click)="openUploadModal()">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <span>رفع شهادة</span>
+        </button>
+        <button class="btn-add" (click)="openCreateModal()">
+          <i class="fas fa-plus"></i>
+          <span>إضافة شهادة</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- STATISTICS CARDS -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="stats-grid">
+    <div class="stat-card total">
+      <div class="stat-icon">
+        <i class="fas fa-file-medical-alt"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ totalCount }}</span>
+        <span class="stat-label">إ��مالي الشهادات</span>
+      </div>
+    </div>
+    <div class="stat-card valid">
+      <div class="stat-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ stats.valid }}</span>
+        <span class="stat-label">شهادات سارية</span>
+      </div>
+    </div>
+    <div class="stat-card expiring">
+      <div class="stat-icon">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ expiringCertificates.length }}</span>
+        <span class="stat-label">قاربت على الانتهاء</span>
+      </div>
+    </div>
+    <div class="stat-card expired">
+      <div class="stat-icon">
+        <i class="fas fa-times-circle"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ expiredCertificates.length }}</span>
+        <span class="stat-label">منتهية</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- ALERTS -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="toast-container">
+    <div class="toast toast-success" *ngIf="successMessage" [@fadeInOut]>
+      <i class="fas fa-check-circle"></i>
+      <span>{{ successMessage }}</span>
+      <button class="toast-close" (click)="successMessage = ''">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="toast toast-error" *ngIf="errorMessage && !showModal && !showUploadModal" [@fadeInOut]>
+      <i class="fas fa-exclamation-circle"></i>
+      <span>{{ errorMessage }}</span>
+      <button class="toast-close" (click)="errorMessage = ''">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- FILTER CARD -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="filter-card">
+    <div class="filter-row">
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          (input)="onSearchInput($event)"
+          (keyup.enter)="onSearch()"
+          placeholder="البحث بالاسم، رقم الشهادة، رقم الموظف...">
+        <button class="clear-btn" *ngIf="searchTerm" (click)="searchTerm = ''; onSearch()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="filter-select">
+        <label>الحالة</label>
+        <select [(ngModel)]="selectedStatus" (change)="onFilterChange()">
+          <option [ngValue]="undefined">جميع الحالات</option>
+          <option [ngValue]="CertificateStatus.Valid">سارية</option>
+          <option [ngValue]="CertificateStatus.Expiring">قاربت على الانتهاء</option>
+          <option [ngValue]="CertificateStatus.Expired">منتهية</option>
+        </select>
+      </div>
+
+      <div class="filter-select">
+        <label>عدد العناصر</label>
+        <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+          <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn-reset" (click)="resetFilters()">
+          <i class="fas fa-redo"></i>
+          إعادة تعيين
+        </button>
+        <button class="btn-refresh" (click)="refreshStatuses()">
+          <i class="fas fa-sync-alt" [class.fa-spin]="isLoading"></i>
+          تحديث الحالات
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- TABLE CARD -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="table-card">
+    <!-- Loading State -->
+    <div class="loading-overlay" *ngIf="isLoading">
+      <div class="spinner">
+        <div class="spinner-ring"></div>
+        <span>جاري التحميل...</span>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="th-number">#</th>
+            <th>الموظف</th>
+            <th>رقم الموظف</th>
+            <th>الفرع</th>
+            <th>رقم الشهادة</th>
+            <th>تاريخ الإصدار</th>
+            <th>تاريخ الانتهاء</th>
+            <th>الأيام المتبقية</th>
+            <th>الحالة</th>
+            <th class="th-actions">الإجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Empty State -->
+          <tr *ngIf="!isLoading && certificates.length === 0">
+            <td colspan="10">
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <i class="fas fa-folder-open"></i>
+                </div>
+                <h3>لا توجد شهادات صحية</h3>
+                <p>قم بإضافة شهادة جديدة للبدء</p>
+                <button class="btn-add-empty" (click)="openCreateModal()">
+                  <i class="fas fa-plus"></i>
+                  إضافة شهادة
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Data Rows -->
+          <tr *ngFor="let cert of certificates; let i = index" [class.row-expired]="cert.status === CertificateStatus.Expired" [class.row-expiring]="cert.status === CertificateStatus.Expiring">
+            <td class="td-number">{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+            <td>
+              <div class="employee-info">
+                <span class="employee-name">{{ cert.employeeName || '-' }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="employee-number">{{ cert.employeeNumber || '-' }}</span>
+            </td>
+            <td>{{ cert.branchName || '-' }}</td>
+            <td>
+              <span class="certificate-number">{{ cert.certificateNumber }}</span>
+            </td>
+            <td>{{ formatDate(cert.issueDate) }}</td>
+            <td>{{ formatDate(cert.expiryDate) }}</td>
+            <td>
+              <span class="days-badge" [class.days-danger]="cert.daysRemaining < 0" [class.days-warning]="cert.daysRemaining >= 0 && cert.daysRemaining <= 30" [class.days-success]="cert.daysRemaining > 30">
+                <i class="fas" [class.fa-calendar-times]="cert.daysRemaining < 0" [class.fa-calendar-day]="cert.daysRemaining >= 0"></i>
+                {{ cert.daysRemaining }} يوم
+              </span>
+            </td>
+            <td>
+              <span class="status-badge" [ngClass]="getStatusClass(cert.status)">
+                {{ getStatusText(cert.status) }}
+              </span>
+            </td>
+            <td class="td-actions">
+              <div class="action-buttons">
+                <button class="action-btn edit" (click)="openEditModal(cert)" title="تعديل">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="action-btn download" (click)="downloadFile(cert)" title="تحميل">
+                  <i class="fas fa-download"></i>
+                </button>
+                <button class="action-btn delete" (click)="openDeleteModal(cert)" title="حذف">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination-wrapper" *ngIf="totalPages > 1">
+      <div class="pagination-info">
+        عرض {{ (currentPage - 1) * pageSize + 1 }} - {{ currentPage * pageSize > totalCount ? totalCount : currentPage * pageSize }} من {{ totalCount }}
+      </div>
+      <div class="pagination">
+        <button class="page-btn" [disabled]="currentPage === 1" (click)="onPageChange(1)" title="الأولى">
+          <i class="fas fa-angle-double-right"></i>
+        </button>
+        <button class="page-btn" [disabled]="currentPage === 1" (click)="onPageChange(currentPage - 1)" title="السابق">
+          <i class="fas fa-angle-right"></i>
+        </button>
+        
+        <button *ngFor="let page of visiblePages" class="page-btn page-number" [class.active]="page === currentPage" (click)="onPageChange(page)">
+          {{ page }}
+        </button>
+        
+        <button class="page-btn" [disabled]="currentPage === totalPages" (click)="onPageChange(currentPage + 1)" title="التالي">
+          <i class="fas fa-angle-left"></i>
+        </button>
+        <button class="page-btn" [disabled]="currentPage === totalPages" (click)="onPageChange(totalPages)" title="الأخيرة">
+          <i class="fas fa-angle-double-left"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- CREATE/EDIT MODAL -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>
+        <i class="fas" [class.fa-plus-circle]="!isEditMode" [class.fa-edit]="isEditMode"></i>
+        {{ isEditMode ? 'تعديل شهادة صحية' : 'إضافة شهادة صحية جديدة' }}
+      </h2>
+      <button class="modal-close" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <form [formGroup]="certificateForm" (ngSubmit)="onSubmit()">
+      <div class="modal-body">
+        <!-- Error Alert -->
+        <div class="form-alert error" *ngIf="errorMessage">
+          <i class="fas fa-exclamation-circle"></i>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <div class="form-grid">
+          <!-- Employee -->
+<!-- تغيير من emp.fullName إلى emp.displayName -->
+<div class="form-group" [class.has-error]="isFieldInvalid(uploadForm, 'employeeId')">
+  <label>
+    <i class="fas fa-user"></i>
+    الموظف <span class="required">*</span>
+  </label>
+  <select formControlName="employeeId">
+    <option [ngValue]="null">-- اختر الموظف --</option>
+    <option *ngFor="let emp of employees" [ngValue]="emp.id">
+      {{ emp.displayName }} ({{ emp.employeeNumber }})
+    </option>
+  </select>
+  <span class="error-message" *ngIf="isFieldInvalid(uploadForm, 'employeeId')">
+    {{ getFieldError(uploadForm, 'employeeId') }}
+  </span>
+</div>
+
+
+          <!-- Certificate Number -->
+          <div class="form-group" [class.has-error]="isFieldInvalid(certificateForm, 'certificateNumber')">
+            <label>
+              <i class="fas fa-hashtag"></i>
+              رقم الشهادة <span class="required">*</span>
+            </label>
+            <input type="text" formControlName="certificateNumber" placeholder="أدخل رقم الشهادة">
+            <span class="error-message" *ngIf="isFieldInvalid(certificateForm, 'certificateNumber')">
+              {{ getFieldError(certificateForm, 'certificateNumber') }}
+            </span>
+          </div>
+
+          <!-- Issue Date -->
+          <div class="form-group" [class.has-error]="isFieldInvalid(certificateForm, 'issueDate')">
+            <label>
+              <i class="fas fa-calendar-plus"></i>
+              تاريخ الإصدار <span class="required">*</span>
+            </label>
+            <input type="date" formControlName="issueDate">
+            <span class="error-message" *ngIf="isFieldInvalid(certificateForm, 'issueDate')">
+              {{ getFieldError(certificateForm, 'issueDate') }}
+            </span>
+          </div>
+
+          <!-- Expiry Date -->
+          <div class="form-group" [class.has-error]="isFieldInvalid(certificateForm, 'expiryDate')">
+            <label>
+              <i class="fas fa-calendar-times"></i>
+              تاريخ الانتهاء <span class="required">*</span>
+            </label>
+            <input type="date" formControlName="expiryDate">
+            <span class="error-message" *ngIf="isFieldInvalid(certificateForm, 'expiryDate')">
+              {{ getFieldError(certificateForm, 'expiryDate') }}
+            </span>
+          </div>
+
+          <!-- Issuing Authority -->
+          <div class="form-group full-width" [class.has-error]="isFieldInvalid(certificateForm, 'issuingAuthority')">
+            <label>
+              <i class="fas fa-building"></i>
+              جهة الإصدار <span class="required">*</span>
+            </label>
+            <input type="text" formControlName="issuingAuthority" placeholder="أدخل اسم جهة الإصدار">
+            <span class="error-message" *ngIf="isFieldInvalid(certificateForm, 'issuingAuthority')">
+              {{ getFieldError(certificateForm, 'issuingAuthority') }}
+            </span>
+          </div>
+
+          <!-- File Path -->
+          <div class="form-group full-width">
+            <label>
+              <i class="fas fa-file-alt"></i>
+              مسار الملف (اختياري)
+            </label>
+            <input type="text" formControlName="filePath" placeholder="أدخل مسار الملف">
+            <span class="hint">يمكنك إدخال مسار الملف يدوياً أو استخدام خيار رفع الشهادة</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeModal()">
+          <i class="fas fa-times"></i>
+          إلغاء
+        </button>
+        <button type="submit" class="btn-submit" [disabled]="certificateForm.invalid || isSubmitting">
+          <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+          <i class="fas fa-save" *ngIf="!isSubmitting"></i>
+          {{ isEditMode ? 'حفظ التعديلات' : 'إضافة الشهادة' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- UPLOAD MODAL -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showUploadModal" (click)="closeModal()">
+  <div class="modal-container modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>
+        <i class="fas fa-cloud-upload-alt"></i>
+        رفع شهادة صحية
+      </h2>
+      <button class="modal-close" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <form [formGroup]="uploadForm" (ngSubmit)="onUploadSubmit()">
+      <div class="modal-body">
+        <!-- Error Alert -->
+        <div class="form-alert error" *ngIf="errorMessage">
+          <i class="fas fa-exclamation-circle"></i>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <div class="form-grid">
+          <!-- Employee -->
+ <!-- تغيير من emp.fullName إلى emp.displayName -->
+<div class="form-group" [class.has-error]="isFieldInvalid(certificateForm, 'employeeId')">
+  <label>
+    <i class="fas fa-user"></i>
+    الموظف <span class="required">*</span>
+  </label>
+  <select formControlName="employeeId">
+    <option [ngValue]="null">-- اختر الموظف --</option>
+    <option *ngFor="let emp of employees" [ngValue]="emp.id">
+      {{ emp.displayName }} ({{ emp.employeeNumber }})
+    </option>
+  </select>
+  <span class="error-message" *ngIf="isFieldInvalid(certificateForm, 'employeeId')">
+    {{ getFieldError(certificateForm, 'employeeId') }}
+  </span>
+</div>
+
+          <!-- Certificate Number -->
+          <div class="form-group" [class.has-error]="isFieldInvalid(uploadForm, 'certificateNumber')">
+            <label>
+              <i class="fas fa-hashtag"></i>
+              رقم الشهادة <span class="required">*</span>
+            </label>
+            <input type="text" formControlName="certificateNumber" placeholder="أدخل رقم الشهادة">
+            <span class="error-message" *ngIf="isFieldInvalid(uploadForm, 'certificateNumber')">
+              {{ getFieldError(uploadForm, 'certificateNumber') }}
+            </span>
+          </div>
+
+          <!-- Issue Date -->
+          <div class="form-group" [class.has-error]="isFieldInvalid(uploadForm, 'issueDate')">
+            <label>
+              <i class="fas fa-calendar-plus"></i>
+              تاريخ الإصدار <span class="required">*</span>
+            </label>
+            <input type="date" formControlName="issueDate">
+            <span class="error-message" *ngIf="isFieldInvalid(uploadForm, 'issueDate')">
+              {{ getFieldError(uploadForm, 'issueDate') }}
+            </span>
+          </div>
+
+          <!-- Expiry Date -->
+          <div class="form-group" [class.has-error]="isFieldInvalid(uploadForm, 'expiryDate')">
+            <label>
+              <i class="fas fa-calendar-times"></i>
+              تاريخ الانتهاء <span class="required">*</span>
+            </label>
+            <input type="date" formControlName="expiryDate">
+            <span class="error-message" *ngIf="isFieldInvalid(uploadForm, 'expiryDate')">
+              {{ getFieldError(uploadForm, 'expiryDate') }}
+            </span>
+          </div>
+
+          <!-- Issuing Authority -->
+          <div class="form-group full-width" [class.has-error]="isFieldInvalid(uploadForm, 'issuingAuthority')">
+            <label>
+              <i class="fas fa-building"></i>
+              جهة الإصدار <span class="required">*</span>
+            </label>
+            <input type="text" formControlName="issuingAuthority" placeholder="أدخل اسم جهة الإصدار">
+            <span class="error-message" *ngIf="isFieldInvalid(uploadForm, 'issuingAuthority')">
+              {{ getFieldError(uploadForm, 'issuingAuthority') }}
+            </span>
+          </div>
+
+          <!-- File Upload -->
+          <div class="form-group full-width">
+            <label>
+              <i class="fas fa-file-upload"></i>
+              ملف الشهادة <span class="required">*</span>
+            </label>
+            <div class="file-upload-area" [class.has-file]="selectedFile" [class.has-preview]="filePreview">
+              <input type="file" id="fileInput" (change)="onFileSelected($event)" accept=".pdf,.jpg,.jpeg,.png" hidden>
+              
+              <div class="upload-content" *ngIf="!selectedFile">
+                <label for="fileInput" class="upload-label">
+                  <i class="fas fa-cloud-upload-alt"></i>
+                  <span class="upload-text">اسحب الملف هنا أو اضغط للاختيار</span>
+                  <span class="upload-hint">PDF, JPG, PNG - الحجم الأقصى: 10MB</span>
+                </label>
+              </div>
+
+              <div class="file-preview" *ngIf="selectedFile">
+                <div class="preview-image" *ngIf="filePreview">
+                  <img [src]="filePreview" alt="معاينة">
+                </div>
+                <div class="preview-icon" *ngIf="!filePreview">
+                  <i class="fas fa-file-pdf"></i>
+                </div>
+                <div class="file-info">
+                  <span class="file-name">{{ selectedFile.name }}</span>
+                  <span class="file-size">{{ (selectedFile.size / 1024 / 1024).toFixed(2) }} MB</span>
+                </div>
+                <button type="button" class="remove-file" (click)="removeFile()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeModal()">
+          <i class="fas fa-times"></i>
+          إلغاء
+        </button>
+        <button type="submit" class="btn-submit" [disabled]="uploadForm.invalid || !selectedFile || isSubmitting">
+          <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+          <i class="fas fa-upload" *ngIf="!isSubmitting"></i>
+          رفع الشهادة
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- DELETE CONFIRMATION MODAL -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeModal()">
+  <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header delete-header">
+      <h2>
+        <i class="fas fa-exclamation-triangle"></i>
+        تأكيد الحذف
+      </h2>
+      <button class="modal-close" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body">
+      <div class="delete-warning">
+        <div class="warning-icon">
+          <i class="fas fa-trash-alt"></i>
+        </div>
+        <p>هل أنت متأكد من حذف الشهادة الصحية؟</p>
+        <div class="certificate-info" *ngIf="selectedCertificate">
+          <span><strong>الموظف:</strong> {{ selectedCertificate.employeeName }}</span>
+          <span><strong>رقم الشهادة:</strong> {{ selectedCertificate.certificateNumber }}</span>
+        </div>
+        <p class="warning-note">
+          <i class="fas fa-info-circle"></i>
+          هذا الإجراء لا يمكن التراجع عنه
+        </p>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+        إلغاء
+      </button>
+      <button type="button" class="btn-delete" (click)="confirmDelete()" [disabled]="isSubmitting">
+        <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+        <i class="fas fa-trash-alt" *ngIf="!isSubmitting"></i>
+        نعم، احذف
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ALERTS MODAL -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showAlertModal" (click)="closeModal()">
+  <div class="modal-container modal-xl" (click)="$event.stopPropagation()">
+    <div class="modal-header alert-header">
+      <h2>
+        <i class="fas fa-bell"></i>
+        تنبيهات الشهادات الصحية
+      </h2>
+      <button class="modal-close" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body">
+      <!-- No Alerts -->
+      <div class="no-alerts" *ngIf="expiredCertificates.length === 0 && expiringCertificates.length === 0">
+        <div class="no-alerts-icon">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <h3>لا توجد تنبيهات</h3>
+        <p>جميع الشهادات الصحية في حالة جيدة</p>
+      </div>
+
+      <!-- Expired Certificates -->
+      <div class="alert-section expired" *ngIf="expiredCertificates.length > 0">
+        <div class="section-header">
+          <i class="fas fa-times-circle"></i>
+          <h3>شهادات منتهية</h3>
+          <span class="count">{{ expiredCertificates.length }}</span>
+        </div>
+        <div class="alert-table-wrapper">
+          <table class="alert-table">
+            <thead>
+              <tr>
+                <th>الموظف</th>
+                <th>رقم الموظف</th>
+                <th>الفرع</th>
+                <th>رقم الشهادة</th>
+                <th>تاريخ الانتهاء</th>
+                <th>المدة</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let alert of expiredCertificates">
+                <td>{{ alert.employeeName }}</td>
+                <td>{{ alert.employeeNumber }}</td>
+                <td>{{ alert.branchName || '-' }}</td>
+                <td>{{ alert.certificateNumber }}</td>
+                <td>{{ formatDate(alert.expiryDate) }}</td>
+                <td>
+                  <span class="days-badge days-danger">
+                    منتهية منذ {{ Math.abs(alert.daysRemaining) }} يوم
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Expiring Certificates -->
+      <div class="alert-section expiring" *ngIf="expiringCertificates.length > 0">
+        <div class="section-header">
+          <i class="fas fa-exclamation-triangle"></i>
+          <h3>شهادات قاربت على الانتهاء</h3>
+          <span class="count">{{ expiringCertificates.length }}</span>
+        </div>
+        <div class="alert-table-wrapper">
+          <table class="alert-table">
+            <thead>
+              <tr>
+                <th>الموظف</th>
+                <th>رقم الموظف</th>
+                <th>الفرع</th>
+                <th>رقم الشهادة</th>
+                <th>تاريخ الانتهاء</th>
+                <th>الأيام المتبقية</th>
+                <th>المستوى</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let alert of expiringCertificates">
+                <td>{{ alert.employeeName }}</td>
+                <td>{{ alert.employeeNumber }}</td>
+                <td>{{ alert.branchName || '-' }}</td>
+                <td>{{ alert.certificateNumber }}</td>
+                <td>{{ formatDate(alert.expiryDate) }}</td>
+                <td>
+                  <span class="days-badge days-warning">
+                    {{ alert.daysRemaining }} يوم
+                  </span>
+                </td>
+                <td>
+                  <span class="alert-level" [ngClass]="getAlertClass(alert.alertLevel)">
+                    {{ alert.alertLevel }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

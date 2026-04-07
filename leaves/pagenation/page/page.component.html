@@ -1,0 +1,61 @@
+<div class="pagination-container" *ngIf="totalCount > 0">
+  <!-- Page Info -->
+  <div class="pagination-info">
+    <span>عرض {{ startItem }} - {{ endItem }} من {{ totalCount }}</span>
+    
+    <div class="page-size-selector">
+      <label>عدد النتائج:</label>
+      <select (change)="onPageSizeChange($event)" [value]="pageSize">
+        <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Pagination Controls -->
+  <div class="pagination-controls">
+    <!-- First Page -->
+    <button 
+      class="page-btn" 
+      (click)="goToFirst()" 
+      [disabled]="currentPage === 1"
+      title="الصفحة الأولى">
+      <i class="fas fa-angle-double-right"></i>
+    </button>
+
+    <!-- Previous Page -->
+    <button 
+      class="page-btn" 
+      (click)="goToPrevious()" 
+      [disabled]="currentPage === 1"
+      title="السابق">
+      <i class="fas fa-angle-right"></i>
+    </button>
+
+    <!-- Page Numbers -->
+    <button 
+      *ngFor="let page of pages"
+      class="page-btn page-number" 
+      [class.active]="page === currentPage"
+      (click)="goToPage(page)">
+      {{ page }}
+    </button>
+
+    <!-- Next Page -->
+    <button 
+      class="page-btn" 
+      (click)="goToNext()" 
+      [disabled]="currentPage === totalPages"
+      title="التالي">
+      <i class="fas fa-angle-left"></i>
+    </button>
+
+    <!-- Last Page -->
+    <button 
+      class="page-btn" 
+      (click)="goToLast()" 
+      [disabled]="currentPage === totalPages"
+      title="الصفحة الأخيرة">
+      <i class="fas fa-angle-double-left"></i>
+    </button>
+  </div>
+</div>

@@ -1,0 +1,822 @@
+<!-- src/app/features/exit-permits/exit-permits.component.html -->
+
+<div class="exit-permits-container">
+  <!-- ════════════════════════════════════════════ -->
+  <!-- Header -->
+  <!-- ════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="title-section">
+        <h1>
+          <i class="fas fa-door-open"></i>
+          أذونات الخروج
+        </h1>
+        <p class="subtitle">إدارة أذونات خروج الموظفين</p>
+      </div>
+      <button class="btn btn-primary" (click)="openCreateModal()">
+        <i class="fas fa-plus"></i>
+        إذن جديد
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════ -->
+  <!-- Statistics Cards -->
+  <!-- ════════════════════════════════════════════ -->
+  <div class="stats-grid" *ngIf="statistics">
+    <div class="stat-card total">
+      <div class="stat-icon">
+        <i class="fas fa-clipboard-list"></i>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.totalPermits }}</span>
+        <span class="stat-label">إجمالي الأذونات</span>
+      </div>
+    </div>
+
+    <div class="stat-card pending">
+      <div class="stat-icon">
+        <i class="fas fa-clock"></i>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.pendingPermits }}</span>
+        <span class="stat-label">معلقة</span>
+      </div>
+    </div>
+
+    <div class="stat-card open">
+      <div class="stat-icon">
+        <i class="fas fa-sign-out-alt"></i>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.openPermits }}</span>
+        <span class="stat-label">مفتوحة</span>
+      </div>
+    </div>
+
+    <div class="stat-card closed">
+      <div class="stat-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.closedPermits }}</span>
+        <span class="stat-label">مغلقة</span>
+      </div>
+    </div>
+
+    <div class="stat-card hours">
+      <div class="stat-icon">
+        <i class="fas fa-hourglass-half"></i>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.totalHours | number:'1.1-1' }}</span>
+        <span class="stat-label">إجمالي الساعات</span>
+      </div>
+    </div>
+
+    <div class="stat-card overtime" [class.warning]="statistics.overtimeCount > 0">
+      <div class="stat-icon">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.overtimeCount }}</span>
+        <span class="stat-label">تجاوز الوقت</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════ -->
+  <!-- Tabs -->
+  <!-- ════════════════════════════════════════════ -->
+  <div class="tabs-container">
+    <div class="tabs">
+      <button 
+        class="tab" 
+        [class.active]="activeTab === 'all'"
+        (click)="switchTab('all')">
+        <i class="fas fa-list"></i>
+        جميع الأذونات
+      </button>
+      <button 
+        class="tab" 
+        [class.active]="activeTab === 'pending'"
+        (click)="switchTab('pending')">
+        <i class="fas fa-clock"></i>
+        المعلقة
+        <span class="badge" *ngIf="statistics?.pendingPermits">
+          {{ statistics?.pendingPermits }}
+        </span>
+      </button>
+      <button 
+        class="tab" 
+        [class.active]="activeTab === 'open'"
+        (click)="switchTab('open')">
+        <i class="fas fa-sign-out-alt"></i>
+        المفتوحة
+        <span class="badge" *ngIf="statistics?.openPermits">
+          {{ statistics?.openPermits }}
+        </span>
+      </button>
+      <button 
+        class="tab" 
+        [class.active]="activeTab === 'today'"
+        (click)="switchTab('today')">
+        <i class="fas fa-calendar-day"></i>
+        أذونات اليوم
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════ -->
+  <!-- Filters (only for 'all' tab) -->
+  <!-- ════════════════════════════════════════════ -->
+  <div class="filters-section" *ngIf="activeTab === 'all'">
+    <div class="filters-row">
+      <!-- Search -->
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input 
+          type="text" 
+          placeholder="بحث بالاسم أو رقم الإذن..."
+          [(ngModel)]="searchTerm"
+          (keyup.enter)="onSearch()">
+        <button class="btn-icon" *ngIf="searchTerm" (click)="searchTerm = ''; onSearch()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <!-- Employee Filter -->
+      <div class="filter-group">
+        <select [(ngModel)]="filter.employeeId" (change)="onFilterChange()">
+          <option [ngValue]="undefined">جميع الموظفين</option>
+          <option *ngFor="let emp of employees" [ngValue]="emp.id">
+            {{ emp.nameAr }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Type Filter -->
+      <div class="filter-group">
+        <select [(ngModel)]="filter.permitType" (change)="onFilterChange()">
+          <option [ngValue]="undefined">جميع الأنواع</option>
+          <option *ngFor="let type of permitTypes" [ngValue]="type.value">
+            {{ type.label }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Status Filter -->
+      <div class="filter-group">
+        <select [(ngModel)]="filter.status" (change)="onFilterChange()">
+          <option [ngValue]="undefined">جميع الحالات</option>
+          <option *ngFor="let status of statuses" [ngValue]="status.value">
+            {{ status.label }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Date Range -->
+      <div class="filter-group">
+        <input 
+          type="date" 
+          [(ngModel)]="filter.dateFrom"
+          (change)="onFilterChange()"
+          placeholder="من تاريخ">
+      </div>
+
+      <div class="filter-group">
+        <input 
+          type="date" 
+          [(ngModel)]="filter.dateTo"
+          (change)="onFilterChange()"
+          placeholder="إلى تاريخ">
+      </div>
+
+      <!-- Clear Filters -->
+      <button class="btn btn-outline" (click)="clearFilters()">
+        <i class="fas fa-undo"></i>
+        إعادة تعيين
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════ -->
+  <!-- Data Table -->
+  <!-- ════════════════════════════════════════════ -->
+  <div class="table-container">
+    <!-- Loading -->
+    <div class="loading-overlay" *ngIf="isLoading">
+      <div class="spinner"></div>
+      <span>جاري التحميل...</span>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="!isLoading && permits.length === 0">
+      <i class="fas fa-inbox"></i>
+      <h3>لا توجد أذونات</h3>
+      <p>لم يتم العثور على أي أذونات خروج</p>
+      <button class="btn btn-primary" (click)="openCreateModal()">
+        <i class="fas fa-plus"></i>
+        إضافة إذن جديد
+      </button>
+    </div>
+
+    <!-- Table -->
+    <table class="data-table" *ngIf="!isLoading && permits.length > 0">
+      <thead>
+        <tr>
+          <th>رقم الإذن</th>
+          <th>الموظف</th>
+          <th>التاريخ</th>
+          <th>وقت الخروج</th>
+          <th>وقت العودة</th>
+          <th>المدة</th>
+          <th>النوع</th>
+          <th>الحالة</th>
+          <th>الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let permit of permits; trackBy: trackById" 
+            [class.overtime]="permit.isOvertime">
+          <!-- رقم الإذن -->
+          <td>
+            <span class="permit-number">{{ permit.permitNumber }}</span>
+          </td>
+
+          <!-- الموظف -->
+          <td>
+            <div class="employee-info">
+              <div class="avatar" *ngIf="permit.employeePhoto; else defaultAvatar">
+                <img [src]="permit.employeePhoto" [alt]="permit.employeeName">
+              </div>
+              <ng-template #defaultAvatar>
+                <div class="avatar default">
+                  <i class="fas fa-user"></i>
+                </div>
+              </ng-template>
+              <div class="info">
+                <span class="name">{{ permit.employeeName }}</span>
+                <span class="number">{{ permit.employeeNumber }}</span>
+              </div>
+            </div>
+          </td>
+
+          <!-- التاريخ -->
+          <td>
+            <span class="date">{{ permit.date | date:'yyyy/MM/dd' }}</span>
+          </td>
+
+          <!-- وقت الخروج -->
+          <td>
+            <span class="time exit">
+              <i class="fas fa-sign-out-alt"></i>
+              {{ permit.exitTime }}
+            </span>
+          </td>
+
+          <!-- وقت العودة -->
+          <td>
+            <div class="return-time">
+              <span class="expected" *ngIf="permit.expectedReturnTime && !permit.actualReturnTime">
+                <i class="fas fa-clock"></i>
+                {{ permit.expectedReturnTime }}
+                <small>(متوقع)</small>
+              </span>
+              <span class="actual" *ngIf="permit.actualReturnTime" [class.late]="permit.isOvertime">
+                <i class="fas fa-sign-in-alt"></i>
+                {{ permit.actualReturnTime }}
+                <i class="fas fa-exclamation-circle warning-icon" *ngIf="permit.isOvertime" 
+                   title="تأخر عن الوقت المتوقع"></i>
+              </span>
+              <span class="no-return" *ngIf="!permit.expectedReturnTime && !permit.actualReturnTime">
+                مفتوح
+              </span>
+            </div>
+          </td>
+
+          <!-- المدة -->
+          <td>
+            <span class="duration">
+              <ng-container *ngIf="permit.actualHours; else expectedDuration">
+                {{ permit.actualHours | number:'1.1-1' }} ساعة
+              </ng-container>
+              <ng-template #expectedDuration>
+                <span class="expected-hours" *ngIf="permit.expectedHours > 0">
+                  {{ permit.expectedHours | number:'1.1-1' }} ساعة
+                  <small>(متوقع)</small>
+                </span>
+                <span *ngIf="permit.expectedHours === 0">-</span>
+              </ng-template>
+            </span>
+          </td>
+
+          <!-- النوع -->
+          <td>
+            <span class="permit-type" [class]="'type-' + permit.permitType">
+              {{ permit.permitTypeText }}
+            </span>
+          </td>
+
+          <!-- الحالة -->
+          <td>
+            <span class="status-badge" [class]="'status-' + getStatusClass(permit.status)">
+              {{ permit.statusText }}
+            </span>
+          </td>
+
+          <!-- الإجراءات -->
+          <td>
+            <div class="actions">
+              <!-- عرض التفاصيل -->
+              <button class="btn-icon" title="عرض التفاصيل" 
+                      (click)="loadPermitDetails(permit.id)">
+                <i class="fas fa-eye"></i>
+              </button>
+
+              <!-- تعديل -->
+              <button class="btn-icon" title="تعديل" 
+                      *ngIf="canEdit(permit)"
+                      (click)="openEditModal(permit)">
+                <i class="fas fa-edit"></i>
+              </button>
+
+              <!-- موافقة -->
+              <button class="btn-icon success" title="موافقة" 
+                      *ngIf="canApprove(permit)"
+                      (click)="openApprovalModal(permit, 'approve')">
+                <i class="fas fa-check"></i>
+              </button>
+
+              <!-- رفض -->
+              <button class="btn-icon danger" title="رفض" 
+                      *ngIf="canApprove(permit)"
+                      (click)="openApprovalModal(permit, 'reject')">
+                <i class="fas fa-times"></i>
+              </button>
+
+              <!-- تسجيل العودة -->
+              <button class="btn-icon primary" title="تسجيل العودة" 
+                      *ngIf="canClose(permit)"
+                      (click)="openCloseModal(permit)">
+                <i class="fas fa-sign-in-alt"></i>
+              </button>
+
+              <!-- حذف -->
+              <button class="btn-icon danger" title="حذف" 
+                      *ngIf="canDelete(permit)"
+                      (click)="confirmDelete(permit.id)">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination" *ngIf="activeTab === 'all' && totalPages > 1">
+      <button 
+        class="btn-page" 
+        [disabled]="currentPage === 1"
+        (click)="onPageChange(1)">
+        <i class="fas fa-angle-double-right"></i>
+      </button>
+      <button 
+        class="btn-page" 
+        [disabled]="currentPage === 1"
+        (click)="onPageChange(currentPage - 1)">
+        <i class="fas fa-angle-right"></i>
+      </button>
+
+      <span class="page-info">
+        صفحة {{ currentPage }} من {{ totalPages }}
+        ({{ totalCount }} سجل)
+      </span>
+
+      <button 
+        class="btn-page" 
+        [disabled]="currentPage === totalPages"
+        (click)="onPageChange(currentPage + 1)">
+        <i class="fas fa-angle-left"></i>
+      </button>
+      <button 
+        class="btn-page" 
+        [disabled]="currentPage === totalPages"
+        (click)="onPageChange(totalPages)">
+        <i class="fas fa-angle-double-left"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════ -->
+<!-- MODALS -->
+<!-- ════════════════════════════════════════════════════════════════ -->
+
+<!-- Create/Edit Modal -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>
+        <i class="fas" [class.fa-plus]="!isEditMode" [class.fa-edit]="isEditMode"></i>
+        {{ isEditMode ? 'تعديل إذن خروج' : 'إذن خروج جديد' }}
+      </h2>
+      <button class="btn-close" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <form [formGroup]="permitForm" (ngSubmit)="submitForm()">
+      <div class="modal-body">
+        <!-- الموظف -->
+        <div class="form-group" *ngIf="!isEditMode">
+          <label>الموظف <span class="required">*</span></label>
+          <select formControlName="employeeId">
+            <option [ngValue]="null">-- اختر الموظف --</option>
+            <option *ngFor="let emp of employees" [ngValue]="emp.id">
+              {{ emp.nameAr }} ({{ emp.employeeNumber }})
+            </option>
+          </select>
+          <span class="error" *ngIf="permitForm.get('employeeId')?.touched && permitForm.get('employeeId')?.errors?.['required']">
+            الموظف مطلوب
+          </span>
+        </div>
+
+        <!-- معلومات الموظف (في حالة التعديل) -->
+        <div class="employee-display" *ngIf="isEditMode && selectedPermit">
+          <label>الموظف</label>
+          <div class="employee-card">
+            <div class="avatar">
+              <i class="fas fa-user"></i>
+            </div>
+            <div class="info">
+              <span class="name">{{ selectedPermit.employeeName }}</span>
+              <span class="number">{{ selectedPermit.employeeNumber }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <!-- التاريخ -->
+          <div class="form-group">
+            <label>التاريخ <span class="required">*</span></label>
+            <input type="date" formControlName="date">
+            <span class="error" *ngIf="permitForm.get('date')?.touched && permitForm.get('date')?.errors?.['required']">
+              التاريخ مطلوب
+            </span>
+          </div>
+
+          <!-- نوع الإذن -->
+          <div class="form-group">
+            <label>نوع الإذن <span class="required">*</span></label>
+            <select formControlName="permitType">
+              <option *ngFor="let type of permitTypes" [ngValue]="type.value">
+                {{ type.label }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <!-- وقت الخروج -->
+          <div class="form-group">
+            <label>وقت الخروج <span class="required">*</span></label>
+            <input type="time" formControlName="exitTime">
+            <span class="error" *ngIf="permitForm.get('exitTime')?.touched && permitForm.get('exitTime')?.errors?.['required']">
+              وقت الخروج مطلوب
+            </span>
+          </div>
+
+          <!-- وقت العودة المتوقع -->
+          <div class="form-group">
+            <label>وقت العودة المتوقع</label>
+            <input type="time" formControlName="expectedReturnTime">
+            <small class="hint">اتركه فارغاً إذا كان مفتوحاً</small>
+          </div>
+        </div>
+
+        <!-- السبب -->
+        <div class="form-group">
+          <label>السبب <span class="required">*</span></label>
+          <textarea formControlName="reason" rows="3" 
+                    placeholder="اذكر سبب الخروج..."></textarea>
+          <span class="error" *ngIf="permitForm.get('reason')?.touched && permitForm.get('reason')?.errors?.['required']">
+            السبب مطلوب
+          </span>
+          <span class="error" *ngIf="permitForm.get('reason')?.touched && permitForm.get('reason')?.errors?.['minlength']">
+            السبب يجب أن يكون 5 أحرف على الأقل
+          </span>
+        </div>
+
+        <!-- ملاحظات -->
+        <div class="form-group">
+          <label>ملاحظات</label>
+          <textarea formControlName="notes" rows="2" 
+                    placeholder="ملاحظات إضافية (اختياري)..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModal()">
+          إلغاء
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
+          <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+          <i class="fas fa-save" *ngIf="!isSubmitting"></i>
+          {{ isEditMode ? 'حفظ التعديلات' : 'إنشاء الإذن' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Details Modal -->
+<div class="modal-overlay" *ngIf="showDetailsModal" (click)="closeDetailsModal()">
+  <div class="modal modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>
+        <i class="fas fa-info-circle"></i>
+        تفاصيل إذن الخروج
+      </h2>
+      <button class="btn-close" (click)="closeDetailsModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body" *ngIf="selectedPermit">
+      <div class="details-grid">
+        <!-- معلومات الإذن -->
+        <div class="details-section">
+          <h3><i class="fas fa-file-alt"></i> معلومات الإذن</h3>
+          <div class="details-row">
+            <span class="label">رقم الإذن:</span>
+            <span class="value">{{ selectedPermit.permitNumber }}</span>
+          </div>
+          <div class="details-row">
+            <span class="label">الحالة:</span>
+            <span class="value">
+              <span class="status-badge" [class]="'status-' + getStatusClass(selectedPermit.status)">
+                {{ selectedPermit.statusText }}
+              </span>
+            </span>
+          </div>
+          <div class="details-row">
+            <span class="label">النوع:</span>
+            <span class="value">{{ selectedPermit.permitTypeText }}</span>
+          </div>
+          <div class="details-row">
+            <span class="label">التاريخ:</span>
+            <span class="value">{{ selectedPermit.date | date:'fullDate' }}</span>
+          </div>
+        </div>
+
+        <!-- معلومات الموظف -->
+        <div class="details-section">
+          <h3><i class="fas fa-user"></i> معلومات الموظف</h3>
+          <div class="details-row">
+            <span class="label">الاسم:</span>
+            <span class="value">{{ selectedPermit.employeeName }}</span>
+          </div>
+          <div class="details-row">
+            <span class="label">الرقم الوظيفي:</span>
+            <span class="value">{{ selectedPermit.employeeNumber }}</span>
+          </div>
+          <div class="details-row" *ngIf="selectedPermit.branchName">
+            <span class="label">الفرع:</span>
+            <span class="value">{{ selectedPermit.branchName }}</span>
+          </div>
+          <div class="details-row" *ngIf="selectedPermit.organizationUnitName">
+            <span class="label">الإدارة:</span>
+            <span class="value">{{ selectedPermit.organizationUnitName }}</span>
+          </div>
+          <div class="details-row" *ngIf="selectedPermit.jobTitleName">
+            <span class="label">المسمى الوظيفي:</span>
+            <span class="value">{{ selectedPermit.jobTitleName }}</span>
+          </div>
+        </div>
+
+        <!-- أوقات الخروج والعودة -->
+        <div class="details-section full-width">
+          <h3><i class="fas fa-clock"></i> الأوقات</h3>
+          <div class="time-grid">
+            <div class="time-box exit">
+              <i class="fas fa-sign-out-alt"></i>
+              <span class="time-label">وقت الخروج</span>
+              <span class="time-value">{{ selectedPermit.exitTime }}</span>
+            </div>
+            <div class="time-box expected" *ngIf="selectedPermit.expectedReturnTime">
+              <i class="fas fa-clock"></i>
+              <span class="time-label">العودة المتوقعة</span>
+              <span class="time-value">{{ selectedPermit.expectedReturnTime }}</span>
+            </div>
+            <div class="time-box actual" *ngIf="selectedPermit.actualReturnTime" 
+                 [class.late]="selectedPermit.isOvertime">
+              <i class="fas fa-sign-in-alt"></i>
+              <span class="time-label">العودة الفعلية</span>
+              <span class="time-value">{{ selectedPermit.actualReturnTime }}</span>
+              <span class="overtime-badge" *ngIf="selectedPermit.isOvertime">تأخير</span>
+            </div>
+            <div class="time-box duration">
+              <i class="fas fa-hourglass-half"></i>
+              <span class="time-label">المدة</span>
+              <span class="time-value">
+                {{ (selectedPermit.actualHours || selectedPermit.expectedHours) | number:'1.1-1' }} ساعة
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- السبب -->
+        <div class="details-section full-width">
+          <h3><i class="fas fa-comment-alt"></i> السبب</h3>
+          <p class="reason-text">{{ selectedPermit.reason }}</p>
+        </div>
+
+        <!-- الموافقة -->
+        <div class="details-section full-width" *ngIf="selectedPermit.approvedByName">
+          <h3><i class="fas fa-user-check"></i> معلومات الموافقة</h3>
+          <div class="details-row">
+            <span class="label">بواسطة:</span>
+            <span class="value">{{ selectedPermit.approvedByName }}</span>
+          </div>
+          <div class="details-row" *ngIf="selectedPermit.approvalDate">
+            <span class="label">تاريخ الموافقة:</span>
+            <span class="value">{{ selectedPermit.approvalDate | date:'medium' }}</span>
+          </div>
+        </div>
+
+        <!-- سبب الرفض -->
+        <div class="details-section full-width rejection" *ngIf="selectedPermit.rejectionReason">
+          <h3><i class="fas fa-times-circle"></i> سبب الرفض</h3>
+          <p class="rejection-text">{{ selectedPermit.rejectionReason }}</p>
+        </div>
+
+        <!-- ملاحظات -->
+        <div class="details-section full-width" *ngIf="selectedPermit.notes">
+          <h3><i class="fas fa-sticky-note"></i> ملاحظات</h3>
+          <p class="notes-text">{{ selectedPermit.notes }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closeDetailsModal()">
+        إغلاق
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Approval Modal -->
+<div class="modal-overlay" *ngIf="showApprovalModal" (click)="closeApprovalModal()">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header" [class.approve]="approvalAction === 'approve'" 
+         [class.reject]="approvalAction === 'reject'">
+      <h2>
+        <i class="fas" [class.fa-check-circle]="approvalAction === 'approve'" 
+           [class.fa-times-circle]="approvalAction === 'reject'"></i>
+        {{ approvalAction === 'approve' ? 'الموافقة على الإذن' : 'رفض الإذن' }}
+      </h2>
+      <button class="btn-close" (click)="closeApprovalModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <form [formGroup]="approvalForm" (ngSubmit)="submitApproval()">
+      <div class="modal-body">
+        <div class="permit-summary" *ngIf="selectedPermit">
+          <p><strong>رقم الإذن:</strong> {{ selectedPermit.permitNumber }}</p>
+          <p><strong>الموظف:</strong> {{ selectedPermit.employeeName }}</p>
+          <p><strong>التاريخ:</strong> {{ selectedPermit.date | date:'yyyy/MM/dd' }}</p>
+        </div>
+
+        <!-- ملاحظات (للموافقة) -->
+        <div class="form-group" *ngIf="approvalAction === 'approve'">
+          <label>ملاحظات (اختياري)</label>
+          <textarea formControlName="notes" rows="3" 
+                    placeholder="أضف ملاحظات..."></textarea>
+        </div>
+
+        <!-- سبب الرفض -->
+        <div class="form-group" *ngIf="approvalAction === 'reject'">
+          <label>سبب الرفض <span class="required">*</span></label>
+          <textarea formControlName="rejectionReason" rows="3" 
+                    placeholder="اذكر سبب رفض الإذن..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeApprovalModal()">
+          إلغاء
+        </button>
+        <button type="submit" class="btn" 
+                [class.btn-success]="approvalAction === 'approve'"
+                [class.btn-danger]="approvalAction === 'reject'"
+                [disabled]="isSubmitting">
+          <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+          <ng-container *ngIf="!isSubmitting">
+            <i class="fas" [class.fa-check]="approvalAction === 'approve'" 
+               [class.fa-times]="approvalAction === 'reject'"></i>
+            {{ approvalAction === 'approve' ? 'موافقة' : 'رفض' }}
+          </ng-container>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Close (Return) Modal -->
+<div class="modal-overlay" *ngIf="showCloseModal" (click)="closeCloseModal()">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header close-header">
+      <h2>
+        <i class="fas fa-sign-in-alt"></i>
+        تسجيل العودة
+      </h2>
+      <button class="btn-close" (click)="closeCloseModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <form [formGroup]="closeForm" (ngSubmit)="submitClose()">
+      <div class="modal-body">
+        <div class="permit-summary" *ngIf="selectedPermit">
+          <p><strong>الموظف:</strong> {{ selectedPermit.employeeName }}</p>
+          <p><strong>وقت الخروج:</strong> {{ selectedPermit.exitTime }}</p>
+          <p *ngIf="selectedPermit.expectedReturnTime">
+            <strong>العودة المتوقعة:</strong> {{ selectedPermit.expectedReturnTime }}
+          </p>
+        </div>
+
+        <div class="form-group">
+          <label>وقت العودة الفعلي <span class="required">*</span></label>
+          <input type="time" formControlName="actualReturnTime">
+          <span class="error" *ngIf="closeForm.get('actualReturnTime')?.touched && closeForm.get('actualReturnTime')?.errors?.['required']">
+            وقت العودة مطلوب
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>ملاحظات</label>
+          <textarea formControlName="notes" rows="2" 
+                    placeholder="ملاحظات إضافية..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeCloseModal()">
+          إلغاء
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
+          <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+          <i class="fas fa-check" *ngIf="!isSubmitting"></i>
+          تسجيل العودة
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" *ngIf="showDeleteConfirm" (click)="closeDeleteConfirm()">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header delete-header">
+      <h2>
+        <i class="fas fa-exclamation-triangle"></i>
+        تأكيد الحذف
+      </h2>
+      <button class="btn-close" (click)="closeDeleteConfirm()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p class="confirm-message">
+        هل أنت متأكد من حذف هذا الإذن؟
+        <br>
+        <small>لا يمكن التراجع عن هذا الإجراء.</small>
+      </p>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closeDeleteConfirm()">
+        إلغاء
+      </button>
+      <button type="button" class="btn btn-danger" (click)="deletePermit()" [disabled]="isSubmitting">
+        <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+        <i class="fas fa-trash" *ngIf="!isSubmitting"></i>
+        حذف
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast" *ngIf="showToastFlag" [class]="'toast-' + toastType">
+  <i class="fas" [class.fa-check-circle]="toastType === 'success'"
+     [class.fa-times-circle]="toastType === 'error'"
+     [class.fa-exclamation-triangle]="toastType === 'warning'"
+     [class.fa-info-circle]="toastType === 'info'"></i>
+  <span>{{ toastMessage }}</span>
+</div>

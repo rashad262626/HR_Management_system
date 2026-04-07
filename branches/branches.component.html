@@ -1,0 +1,404 @@
+<!-- src/app/pages/branches/branches.component.html -->
+
+<div class="branches-container" dir="rtl" (click)="onDocumentClick()">
+  
+  <!-- Toast -->
+  <div class="toast" [class.show]="showToast" [class.success]="toastType === 'success'" 
+       [class.error]="toastType === 'error'" [class.info]="toastType === 'info'">
+    {{ toastMessage }}
+  </div>
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="title-section">
+        <h1>📦 إدارة الفروع</h1>
+        <p class="subtitle">عرض وإدارة جميع فروع المؤسسة</p>
+      </div>
+      <button class="btn btn-add" (click)="openCreateModal()">
+        ➕ إضافة فرع جديد
+      </button>
+    </div>
+  </div>
+
+  <!-- Headquarters Card -->
+  <div class="headquarters-card" *ngIf="headquarters">
+    <span class="hq-icon">👑</span>
+    <div class="hq-info">
+      <span class="hq-label">الفرع الرئيسي</span>
+      <span class="hq-name">{{ headquarters.name }} ({{ headquarters.code }})</span>
+    </div>
+    <div class="hq-details">
+      <span *ngIf="headquarters.city">📍 {{ headquarters.city }}</span>
+      <span *ngIf="headquarters.phone">📞 {{ headquarters.phone }}</span>
+    </div>
+  </div>
+
+  <!-- Statistics -->
+  <div class="stats-container">
+    <div class="stat-card">
+      <span class="stat-icon blue">🏢</span>
+      <div class="stat-info">
+        <span class="stat-value">{{ totalCount }}</span>
+        <span class="stat-label">إجمالي الفروع</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon green">✅</span>
+      <div class="stat-info">
+        <span class="stat-value">{{ activeBranchesCount }}</span>
+        <span class="stat-label">فروع نشطة</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon red">❌</span>
+      <div class="stat-info">
+        <span class="stat-value">{{ inactiveBranchesCount }}</span>
+        <span class="stat-label">فروع غير نشطة</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-container">
+    <div class="filter-row">
+      <div class="filter-item search-item">
+        <input type="text" placeholder="🔍 ابحث بالاسم أو الكود..."
+               [value]="filter.searchTerm" (input)="onSearch($event)"/>
+      </div>
+      <div class="filter-item">
+        <select [value]="filter.city" (change)="onCityFilterChange($event)">
+          <option value="">كل المدن</option>
+          <option *ngFor="let city of cities" [value]="city">{{ city }}</option>
+        </select>
+      </div>
+      <div class="filter-item">
+        <select (change)="onStatusFilterChange($event)">
+          <option value="">كل الحالات</option>
+          <option value="true">نشط</option>
+          <option value="false">غير نشط</option>
+        </select>
+      </div>
+      <button class="btn btn-reset" (click)="resetFilter()">🔄 إعادة تعيين</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-container">
+    <div class="loading-overlay" *ngIf="isLoading">
+      <div class="spinner"></div>
+    </div>
+
+    <table *ngIf="!isLoading">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>اسم الفرع</th>
+          <th>الكود</th>
+          <th>المدينة</th>
+          <th>الهاتف</th>
+          <th>المدير</th>
+          <th>الموظفين</th>
+          <th>الحالة</th>
+          <th>الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let branch of branches; let i = index">
+          <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+          <td>
+            <span>{{ branch.name }}</span>
+            <span class="badge warning" *ngIf="branch.isHeadquarters">👑 رئيسي</span>
+          </td>
+          <td><code>{{ branch.code }}</code></td>
+          <td>{{ branch.city || '-' }}</td>
+          <td>{{ branch.phone || '-' }}</td>
+          <td>{{ branch.managerName || '-' }}</td>
+          <td><span class="badge info">{{ branch.employeesCount }}</span></td>
+          <td>
+            <span class="badge" [class.success]="branch.isActive" [class.danger]="!branch.isActive">
+              {{ branch.isActive ? 'نشط' : 'غير نشط' }}
+            </span>
+          </td>
+          <td>
+            <div class="dropdown">
+              <button class="btn-dropdown" (click)="toggleDropdown(branch.id, $event)">⋮</button>
+              <div class="dropdown-menu" [class.show]="activeDropdownId === branch.id">
+                <button (click)="loadBranchDetails(branch.id)">👁️ عرض التفاصيل</button>
+                <button (click)="openEditModal(branch)">✏️ تعديل</button>
+                <button (click)="toggleStatus(branch)">
+                  {{ branch.isActive ? '🔴 تعطيل' : '🟢 تفعيل' }}
+                </button>
+                <button *ngIf="!branch.isHeadquarters" (click)="setAsHeadquarters(branch)">
+                  👑 تعيين كرئيسي
+                </button>
+                <hr>
+                <button class="danger" (click)="openDeleteModal(branch)">🗑️ حذف</button>
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="branches.length === 0">
+          <td colspan="9" class="no-data">
+            <span>📭</span>
+            <p>لا توجد فروع</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination-container" *ngIf="totalPages > 1">
+    <span class="pagination-info">
+      عرض {{ (currentPage - 1) * pageSize + 1 }} - 
+      {{ currentPage * pageSize > totalCount ? totalCount : currentPage * pageSize }} 
+      من {{ totalCount }}
+    </span>
+    <div class="pagination">
+      <button [disabled]="currentPage === 1" (click)="onPageChange(1)">«</button>
+      <button [disabled]="currentPage === 1" (click)="onPageChange(currentPage - 1)">‹</button>
+      <button *ngFor="let page of pages" [class.active]="page === currentPage" 
+              (click)="onPageChange(page)">{{ page }}</button>
+      <button [disabled]="currentPage === totalPages" (click)="onPageChange(currentPage + 1)">›</button>
+      <button [disabled]="currentPage === totalPages" (click)="onPageChange(totalPages)">»</button>
+    </div>
+    <select (change)="onPageSizeChange($event)">
+      <option value="10">10</option>
+      <option value="25">25</option>
+      <option value="50">50</option>
+    </select>
+  </div>
+</div>
+
+<!-- Form Modal -->
+<div class="modal-overlay" *ngIf="showFormModal" (click)="closeModals()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ isEditMode ? '✏️ تعديل الفرع' : '➕ إضافة فرع جديد' }}</h3>
+      <button class="btn-close" (click)="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <form [formGroup]="branchForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label>اسم الفرع <span class="required">*</span></label>
+            <input type="text" formControlName="name" placeholder="أدخل اسم الفرع"
+                   [class.error]="f['name'].invalid && f['name'].touched"/>
+            <span class="error-msg" *ngIf="f['name'].errors?.['required'] && f['name'].touched">
+              اسم الفرع مطلوب
+            </span>
+          </div>
+          <div class="form-group">
+            <label>رمز الفرع <span class="required">*</span></label>
+            <input type="text" formControlName="code" placeholder="MAIN-001"
+                   (input)="formatCode($event)" (blur)="checkCodeUnique()"
+                   [class.error]="f['code'].invalid && f['code'].touched"/>
+            <span class="error-msg" *ngIf="f['code'].errors?.['required'] && f['code'].touched">
+              رمز الفرع مطلوب
+            </span>
+            <span class="error-msg" *ngIf="f['code'].errors?.['pattern']">
+              أحرف إنجليزية كبيرة وأرقام فقط
+            </span>
+            <span class="error-msg" *ngIf="f['code'].errors?.['notUnique']">
+              رمز الفرع مستخدم مسبقاً
+            </span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>العنوان</label>
+          <input type="text" formControlName="address" placeholder="أدخل العنوان"/>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>المدينة</label>
+            <select formControlName="city">
+              <option value="">اختر المدينة</option>
+              <option *ngFor="let city of cities" [value]="city">{{ city }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>رقم الهاتف</label>
+            <input type="tel" formControlName="phone" placeholder="05xxxxxxxx"/>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" formControlName="email" placeholder="example@domain.com"
+                   [class.error]="f['email'].errors?.['email'] && f['email'].touched"/>
+            <span class="error-msg" *ngIf="f['email'].errors?.['email'] && f['email'].touched">
+              البريد الإلكتروني غير صحيح
+            </span>
+          </div>
+          <div class="form-group">
+            <label>معرف المدير</label>
+            <input type="number" formControlName="managerId" placeholder="معرف المدير"/>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="isActive"/>
+              <span>فرع نشط</span>
+            </label>
+          </div>
+          <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="isHeadquarters"/>
+              <span>فرع رئيسي</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>ملاحظات</label>
+          <textarea formControlName="notes" rows="3" placeholder="أدخل أي ملاحظات..."></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" (click)="closeModals()">إلغاء</button>
+      <button class="btn btn-save" (click)="saveBranch()" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'جاري الحفظ...' : (isEditMode ? 'حفظ التعديلات' : 'إضافة الفرع') }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeModals()">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header danger">
+      <h3>⚠️ تأكيد الحذف</h3>
+      <button class="btn-close" (click)="closeModals()">✕</button>
+    </div>
+    <div class="modal-body center">
+      <span class="delete-icon">🗑️</span>
+      <h4>هل أنت متأكد من حذف هذا الفرع؟</h4>
+      <p>{{ branchToDelete?.name }}</p>
+      <small>هذا الإجراء لا يمكن التراجع عنه</small>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" (click)="closeModals()">إلغاء</button>
+      <button class="btn btn-danger" (click)="deleteBranch()" [disabled]="isDeleting">
+        {{ isDeleting ? 'جاري الحذف...' : 'نعم، احذف' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Details Modal -->
+<div class="modal-overlay" *ngIf="showDetailsModal" (click)="closeModals()">
+  <div class="modal modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>🏢 تفاصيل الفرع</h3>
+      <button class="btn-close" (click)="closeModals()">✕</button>
+    </div>
+    <div class="modal-body" *ngIf="selectedBranch">
+      <div class="details-section">
+        <h4>📋 المعلومات الأساسية</h4>
+        <div class="details-grid">
+          <div class="detail-item">
+            <span class="label">الاسم:</span>
+            <span class="value">{{ selectedBranch.name }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">الكود:</span>
+            <span class="value"><code>{{ selectedBranch.code }}</code></span>
+          </div>
+          <div class="detail-item">
+            <span class="label">الحالة:</span>
+            <span class="badge" [class.success]="selectedBranch.isActive" 
+                  [class.danger]="!selectedBranch.isActive">
+              {{ selectedBranch.isActive ? 'نشط' : 'غير نشط' }}
+            </span>
+          </div>
+          <div class="detail-item" *ngIf="selectedBranch.isHeadquarters">
+            <span class="label">النوع:</span>
+            <span class="badge warning">👑 فرع رئيسي</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="details-section">
+        <h4>📍 معلومات الاتصال</h4>
+        <div class="details-grid">
+          <div class="detail-item">
+            <span class="label">العنوان:</span>
+            <span class="value">{{ selectedBranch.address || '-' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">المدينة:</span>
+            <span class="value">{{ selectedBranch.city || '-' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">الهاتف:</span>
+            <span class="value">{{ selectedBranch.phone || '-' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">البريد:</span>
+            <span class="value">{{ selectedBranch.email || '-' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="details-section">
+        <h4>👤 المدير</h4>
+        <div class="details-grid">
+          <div class="detail-item">
+            <span class="label">اسم المدير:</span>
+            <span class="value">{{ selectedBranch.managerName || '-' }}</span>
+          </div>
+          <div class="detail-item" *ngIf="selectedBranch.managerEmployeeNumber">
+            <span class="label">الرقم الوظيفي:</span>
+            <span class="value">{{ selectedBranch.managerEmployeeNumber }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="details-section">
+        <h4>📊 الإحصائيات</h4>
+        <div class="stats-mini">
+          <div class="stat-mini-item">
+            <span class="number">{{ selectedBranch.employeesCount }}</span>
+            <span class="text">موظف</span>
+          </div>
+          <div class="stat-mini-item">
+            <span class="number">{{ selectedBranch.organizationUnitsCount }}</span>
+            <span class="text">وحدة تنظيمية</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="details-section" *ngIf="selectedBranch.notes">
+        <h4>📝 ملاحظات</h4>
+        <p class="notes">{{ selectedBranch.notes }}</p>
+      </div>
+
+      <div class="details-section">
+        <h4>🕐 التواريخ</h4>
+        <div class="details-grid">
+          <div class="detail-item">
+            <span class="label">تاريخ الإنشاء:</span>
+            <span class="value">{{ selectedBranch.createdAt | date:'yyyy/MM/dd HH:mm' }}</span>
+          </div>
+          <div class="detail-item" *ngIf="selectedBranch.updatedAt">
+            <span class="label">آخر تحديث:</span>
+            <span class="value">{{ selectedBranch.updatedAt | date:'yyyy/MM/dd HH:mm' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" (click)="closeModals()">إغلاق</button>
+      <button class="btn btn-save" (click)="closeModals(); openEditModal(selectedBranch!)">
+        ✏️ تعديل
+      </button>
+    </div>
+  </div>
+</div>

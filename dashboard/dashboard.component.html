@@ -1,0 +1,129 @@
+<div class="dashboard">
+  
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-text">
+        <h1 class="page-title">
+          <span class="greeting">مرحباً بك،</span>
+          <span class="user-name">أحمد 👋</span>
+        </h1>
+        <p class="page-subtitle">إليك ملخص أداء نظام الموارد البشرية اليوم</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline">
+          <i class="fas fa-download"></i>
+          <span>تصدير التقرير</span>
+        </button>
+        <button class="btn btn-primary">
+          <i class="fas fa-plus"></i>
+          <span>إضافة موظف</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid">
+    <div class="stat-card" *ngFor="let stat of statsCards">
+      <div class="stat-header">
+        <div class="stat-icon" [style.background]="stat.bgColor">
+          <i [class]="stat.icon" [style.color]="stat.color"></i>
+        </div>
+        <div class="stat-trend" [class.positive]="stat.trend > 0" [class.negative]="stat.trend < 0">
+          <i [class]="stat.trend > 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down'"></i>
+          <span>{{ Math.abs(stat.trend) }}%</span>
+        </div>
+      </div>
+      <div class="stat-body">
+        <h2 class="stat-value">{{ stat.value | number }}</h2>
+        <p class="stat-title">{{ stat.title }}</p>
+      </div>
+      <div class="stat-footer">
+        <span class="trend-label">{{ stat.trendLabel }}</span>
+      </div>
+      <div class="stat-decoration" [style.background]="stat.color"></div>
+    </div>
+  </div>
+
+  <!-- Main Content Grid -->
+  <div class="content-grid">
+    
+    <!-- Recent Activities -->
+    <div class="card activities-card">
+      <div class="card-header">
+        <div class="card-title">
+          <i class="fas fa-history"></i>
+          <span>النشاطات الأخيرة</span>
+        </div>
+        <a href="#" class="card-action">عرض الكل</a>
+      </div>
+      <div class="card-body">
+        <div class="activities-list">
+          <div class="activity-item" *ngFor="let activity of recentActivities">
+            <div class="activity-icon" [style.background]="activity.iconBg">
+              <i [class]="activity.icon"></i>
+            </div>
+            <div class="activity-content">
+              <p class="activity-text">
+                <span class="activity-user">{{ activity.user }}</span>
+                {{ activity.action }}
+              </p>
+              <span class="activity-time">
+                <i class="far fa-clock"></i>
+                {{ activity.time }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pending Requests -->
+    <div class="card requests-card">
+      <div class="card-header">
+        <div class="card-title">
+          <i class="fas fa-clipboard-list"></i>
+          <span>الطلبات المعلقة</span>
+        </div>
+        <span class="badge warning">{{ pendingRequests.length }} طلبات</span>
+      </div>
+      <div class="card-body">
+        <div class="requests-list">
+          <div class="request-item" *ngFor="let request of pendingRequests">
+            <div class="request-info">
+              <div class="request-avatar">
+                <span>{{ request.avatar }}</span>
+              </div>
+              <div class="request-details">
+                <p class="request-employee">{{ request.employee }}</p>
+                <span class="request-type">{{ request.type }} • {{ request.duration }}</span>
+              </div>
+            </div>
+            <div class="request-actions">
+              <button class="action-btn approve" title="موافقة">
+                <i class="fas fa-check"></i>
+              </button>
+              <button class="action-btn reject" title="رفض">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Quick Stats Row -->
+  <div class="quick-stats-row">
+    <div class="quick-stat-card" *ngFor="let stat of quickStats">
+      <div class="quick-stat-value" [style.color]="stat.color">{{ stat.value }}</div>
+      <div class="quick-stat-label">{{ stat.label }}</div>
+      <div class="quick-stat-icon">
+        <i class="fas fa-exclamation-circle" [style.color]="stat.color"></i>
+      </div>
+    </div>
+  </div>
+
+</div>

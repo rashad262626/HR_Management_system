@@ -1,0 +1,822 @@
+<!-- src/app/features/organization-units/organization-units.component.html -->
+
+<div class="organization-units-page">
+  
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Header -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  
+  <div class="page-header">
+    <div class="header-content">
+      <div class="title-section">
+        <h1 class="page-title">
+          <i class="fas fa-sitemap"></i>
+          الوحدات التنظيمية
+        </h1>
+        <p class="page-subtitle">إدارة الهيكل التنظيمي للمؤسسة</p>
+      </div>
+      
+      <div class="header-actions">
+        <button class="btn btn-primary" (click)="openCreateModal()">
+          <i class="fas fa-plus"></i>
+          إضافة وحدة
+        </button>
+        
+        <div class="view-toggle">
+          <button 
+            class="toggle-btn" 
+            [class.active]="viewMode === 'table'"
+            (click)="toggleView('table')"
+            title="عرض جدول">
+            <i class="fas fa-table"></i>
+          </button>
+          <button 
+            class="toggle-btn" 
+            [class.active]="viewMode === 'tree'"
+            (click)="toggleView('tree')"
+            title="عرض شجري">
+            <i class="fas fa-stream"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Filters -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  
+  <div class="filters-section" *ngIf="viewMode === 'table'">
+    <div class="filters-card">
+      <div class="filters-row">
+        <!-- Search -->
+        <div class="filter-group search-group">
+          <div class="search-input-wrapper">
+            <i class="fas fa-search"></i>
+            <input 
+              type="text" 
+              class="form-control"
+              placeholder="البحث بالاسم أو الكود..."
+              [(ngModel)]="searchControl"
+              (keyup.enter)="onSearch()">
+            <button 
+              class="clear-btn" 
+              *ngIf="searchControl"
+              (click)="searchControl = ''; onSearch()"
+              title="مسح البحث">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Branch Filter -->
+        <div class="filter-group">
+          <label>الفرع</label>
+          <select 
+            class="form-control"
+            [(ngModel)]="filter.branchId"
+            (change)="onFilterChange()">
+            <option [ngValue]="undefined">جميع الفروع</option>
+            <option *ngFor="let branch of branches" [ngValue]="branch.id">
+              {{ branch.name }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Unit Type Filter -->
+        <div class="filter-group">
+          <label>نوع الوحدة</label>
+          <select 
+            class="form-control"
+            [(ngModel)]="filter.unitType"
+            (change)="onFilterChange()">
+            <option [ngValue]="undefined">جميع الأنواع</option>
+            <option *ngFor="let type of unitTypes" [ngValue]="type.value">
+              {{ type.label }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="filter-group">
+          <label>الحالة</label>
+          <select 
+            class="form-control"
+            [(ngModel)]="filter.isActive"
+            (change)="onFilterChange()">
+            <option [ngValue]="undefined">الكل</option>
+            <option [ngValue]="true">نشط</option>
+            <option [ngValue]="false">غير نشط</option>
+          </select>
+        </div>
+
+        <!-- Clear Filters -->
+        <div class="filter-group filter-actions">
+          <button class="btn btn-outline-secondary" (click)="clearFilters()">
+            <i class="fas fa-undo"></i>
+            مسح الفلاتر
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Stats Cards -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  
+  <div class="stats-section">
+    <div class="stat-card">
+      <div class="stat-icon bg-primary">
+        <i class="fas fa-sitemap"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ statsData.total }}</span>
+        <span class="stat-label">إجمالي الوحدات</span>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon bg-success">
+        <i class="fas fa-building"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ statsData.administrations }}</span>
+        <span class="stat-label">إدارات</span>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon bg-info">
+        <i class="fas fa-layer-group"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ statsData.departments }}</span>
+        <span class="stat-label">أقسام</span>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon bg-warning">
+        <i class="fas fa-cube"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ statsData.units }}</span>
+        <span class="stat-label">وحدات</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Table View -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  
+  <div class="content-section" *ngIf="viewMode === 'table'">
+    <div class="table-card">
+      <!-- Table Header -->
+      <div class="table-header">
+        <div class="table-info">
+          <span>عرض {{ units.length }} من {{ totalCount }} سجل</span>
+        </div>
+        <div class="table-actions">
+          <button class="btn btn-sm btn-outline-primary" (click)="exportToExcel()">
+            <i class="fas fa-file-excel"></i>
+            تصدير
+          </button>
+          <button class="btn btn-sm btn-outline-secondary" (click)="printTable()">
+            <i class="fas fa-print"></i>
+            طباعة
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading Overlay -->
+      <div class="loading-overlay" *ngIf="loading">
+        <div class="spinner"></div>
+        <span>جاري التحميل...</span>
+      </div>
+
+      <!-- Table -->
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>الكود</th>
+              <th>الاسم</th>
+              <th>النوع</th>
+              <th>الفرع</th>
+              <th>الوحدة الأعلى</th>
+              <th>المدير</th>
+              <th>المستوى</th>
+              <th>الموظفين</th>
+              <th>الحالة</th>
+              <th class="th-actions">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let unit of units; trackBy: trackByUnitId" 
+                [class.inactive]="!unit.isActive">
+              <td>
+                <span class="code-badge">{{ unit.code }}</span>
+              </td>
+              <td>
+                <div class="unit-name">
+                  <span class="name">{{ unit.name }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="badge" [ngClass]="getUnitTypeClass(unit.unitType)">
+                  {{ unit.unitTypeText }}
+                </span>
+              </td>
+              <td>{{ unit.branchName || '-' }}</td>
+              <td>{{ unit.parentName || 'لا يوجد' }}</td>
+              <td>{{ unit.managerName || '-' }}</td>
+              <td>
+                <span class="level-badge">{{ unit.level }}</span>
+              </td>
+              <td>
+                <span class="employees-count">{{ unit.employeesCount }}</span>
+              </td>
+              <td>
+                <label class="switch">
+                  <input 
+                    type="checkbox" 
+                    [checked]="unit.isActive"
+                    (change)="toggleStatus(unit)">
+                  <span class="slider"></span>
+                </label>
+              </td>
+              <td class="td-actions">
+                <div class="action-buttons">
+                  <button 
+                    class="action-btn view" 
+                    title="عرض التفاصيل"
+                    (click)="openDetailsModal(unit)">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  <button 
+                    class="action-btn edit" 
+                    title="تعديل"
+                    (click)="openEditModal(unit)">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button 
+                    class="action-btn delete" 
+                    title="حذف"
+                    (click)="openDeleteModal(unit)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Empty State -->
+        <div class="empty-state" *ngIf="!loading && units.length === 0">
+          <div class="empty-icon">
+            <i class="fas fa-folder-open"></i>
+          </div>
+          <h3>لا توجد بيانات</h3>
+          <p>لم يتم العثور على وحدات تنظيمية</p>
+          <button class="btn btn-primary" (click)="openCreateModal()">
+            <i class="fas fa-plus"></i>
+            إضافة وحدة جديدة
+          </button>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-wrapper" *ngIf="totalPages > 1">
+        <div class="pagination-info">
+          صفحة {{ filter.page }} من {{ totalPages }}
+        </div>
+        
+        <div class="pagination">
+          <button 
+            class="page-btn" 
+            [disabled]="filter.page === 1"
+            (click)="onPageChange(1)"
+            title="الصفحة الأولى">
+            <i class="fas fa-angle-double-right"></i>
+          </button>
+          <button 
+            class="page-btn" 
+            [disabled]="filter.page === 1"
+            (click)="onPageChange(filter.page! - 1)"
+            title="الصفحة السابقة">
+            <i class="fas fa-angle-right"></i>
+          </button>
+          
+          <button 
+            *ngFor="let page of pages"
+            class="page-btn"
+            [class.active]="page === filter.page"
+            (click)="onPageChange(page)">
+            {{ page }}
+          </button>
+          
+          <button 
+            class="page-btn" 
+            [disabled]="filter.page === totalPages"
+            (click)="onPageChange(filter.page! + 1)"
+            title="الصفحة التالية">
+            <i class="fas fa-angle-left"></i>
+          </button>
+          <button 
+            class="page-btn" 
+            [disabled]="filter.page === totalPages"
+            (click)="onPageChange(totalPages)"
+            title="الصفحة الأخيرة">
+            <i class="fas fa-angle-double-left"></i>
+          </button>
+        </div>
+
+        <div class="page-size-selector">
+          <label>عرض</label>
+          <select [(ngModel)]="filter.pageSize" (change)="onPageSizeChange()">
+            <option [ngValue]="5">5</option>
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+          </select>
+          <label>سجل</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Tree View -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  
+  <div class="content-section" *ngIf="viewMode === 'tree'">
+    <div class="tree-card">
+      <!-- Loading -->
+      <div class="loading-overlay" *ngIf="loading">
+        <div class="spinner"></div>
+        <span>جاري التحميل...</span>
+      </div>
+
+      <div class="tree-container">
+        <!-- Loop through branches -->
+        <div class="branch-tree" *ngFor="let branch of treeData; trackBy: trackByBranchId">
+          <div class="branch-header">
+            <i class="fas fa-building"></i>
+            <span class="branch-name">{{ branch.branchName }}</span>
+            <span class="branch-code">({{ branch.branchCode }})</span>
+            <span class="badge" 
+                  [class.badge-success]="branch.isActive" 
+                  [class.badge-danger]="!branch.isActive">
+              {{ branch.isActive ? 'نشط' : 'غير نشط' }}
+            </span>
+          </div>
+          
+          <div class="tree-content" *ngIf="branch.organizationUnits.length > 0">
+            <ng-container *ngTemplateOutlet="treeNodeTemplate; context: { nodes: branch.organizationUnits, level: 0 }">
+            </ng-container>
+          </div>
+
+          <div class="empty-branch" *ngIf="branch.organizationUnits.length === 0">
+            <i class="fas fa-info-circle"></i>
+            <span>لا توجد وحدات تنظيمية في هذا الفرع</span>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state" *ngIf="!loading && treeData.length === 0">
+          <div class="empty-icon">
+            <i class="fas fa-sitemap"></i>
+          </div>
+          <h3>لا يوجد هيكل تنظيمي</h3>
+          <p>لم يتم إضافة أي فروع أو وحدات تنظيمية</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tree Node Template -->
+  <ng-template #treeNodeTemplate let-nodes="nodes" let-level="level">
+    <ul class="tree-list" [style.paddingRight.px]="level * 24">
+      <li *ngFor="let node of nodes; trackBy: trackByNodeId" class="tree-node">
+        <div class="node-content" [class.inactive]="!node.isActive">
+          <!-- Expand Button -->
+          <button 
+            class="expand-btn" 
+            *ngIf="node.children && node.children.length > 0"
+            (click)="toggleTreeNode(node, $event)"
+            [title]="node.expanded ? 'طي' : 'توسيع'">
+            <i class="fas" [ngClass]="node.expanded ? 'fa-chevron-down' : 'fa-chevron-left'"></i>
+          </button>
+          <span class="node-icon" *ngIf="!node.children || node.children.length === 0">
+            <i class="fas fa-circle"></i>
+          </span>
+          
+          <!-- Node Info -->
+          <div class="node-info" (click)="selectTreeNode(node)">
+            <span class="badge" [ngClass]="getUnitTypeClass(node.unitType)">
+              {{ node.unitTypeText }}
+            </span>
+            <span class="node-name">{{ node.name }}</span>
+            <span class="node-code">({{ node.code }})</span>
+            <span class="node-meta" *ngIf="node.managerName">
+              <i class="fas fa-user"></i> {{ node.managerName }}
+            </span>
+            <span class="node-meta">
+              <i class="fas fa-users"></i> {{ node.employeesCount }}
+            </span>
+          </div>
+          
+          <!-- Node Actions -->
+          <div class="node-actions">
+            <button 
+              class="action-btn view" 
+              title="عرض"
+              (click)="selectTreeNode(node)">
+              <i class="fas fa-eye"></i>
+            </button>
+            <button 
+              class="action-btn edit" 
+              title="تعديل"
+              (click)="editTreeNode(node, $event)">
+              <i class="fas fa-edit"></i>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Children -->
+        <ng-container *ngIf="node.expanded && node.children && node.children.length > 0">
+          <ng-container *ngTemplateOutlet="treeNodeTemplate; context: { nodes: node.children, level: level + 1 }">
+          </ng-container>
+        </ng-container>
+      </li>
+    </ul>
+  </ng-template>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Create/Edit Modal -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  
+  <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>
+          <i class="fas" [ngClass]="isEditMode ? 'fa-edit' : 'fa-plus'"></i>
+          {{ isEditMode ? 'تعديل الوحدة التنظيمية' : 'إضافة وحدة تنظيمية جديدة' }}
+        </h2>
+        <button class="close-btn" (click)="closeModal()" title="إغلاق">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <form [formGroup]="unitForm" (ngSubmit)="saveUnit()">
+        <div class="modal-body">
+          <div class="form-grid">
+            <!-- Name -->
+            <div class="form-group">
+              <label class="required">اسم الوحدة</label>
+              <input 
+                type="text" 
+                class="form-control"
+                formControlName="name"
+                [class.is-invalid]="isFieldInvalid('name')"
+                placeholder="أدخل اسم الوحدة">
+              <span class="error-message" *ngIf="isFieldInvalid('name')">
+                {{ getFieldError('name') }}
+              </span>
+            </div>
+
+            <!-- Code -->
+            <div class="form-group">
+              <label class="required">الرمز</label>
+              <input 
+                type="text" 
+                class="form-control code-input"
+                formControlName="code"
+                [class.is-invalid]="isFieldInvalid('code')"
+                placeholder="مثال: HR_DEPT">
+              <span class="field-hint">أحرف إنجليزية كبيرة وأرقام فقط</span>
+              <span class="error-message" *ngIf="isFieldInvalid('code')">
+                {{ getFieldError('code') }}
+              </span>
+            </div>
+
+            <!-- Unit Type -->
+            <div class="form-group">
+              <label class="required">نوع الوحدة</label>
+              <select 
+                class="form-control"
+                formControlName="unitType"
+                [class.is-invalid]="isFieldInvalid('unitType')">
+                <option [ngValue]="null" disabled>اختر نوع الوحدة</option>
+                <option *ngFor="let type of unitTypes" [ngValue]="type.value">
+                  {{ type.label }}
+                </option>
+              </select>
+              <span class="error-message" *ngIf="isFieldInvalid('unitType')">
+                {{ getFieldError('unitType') }}
+              </span>
+            </div>
+
+            <!-- Branch -->
+            <div class="form-group">
+              <label class="required">الفرع</label>
+              <select 
+                class="form-control"
+                formControlName="branchId"
+                [class.is-invalid]="isFieldInvalid('branchId')">
+                <option [ngValue]="null" disabled>اختر الفرع</option>
+                <option *ngFor="let branch of branches" [ngValue]="branch.id">
+                  {{ branch.name }}
+                </option>
+              </select>
+              <span class="error-message" *ngIf="isFieldInvalid('branchId')">
+                {{ getFieldError('branchId') }}
+              </span>
+            </div>
+
+            <!-- Parent Unit -->
+            <div class="form-group">
+              <label>الوحدة الأعلى</label>
+              <select 
+                class="form-control"
+                formControlName="parentId"
+                [attr.disabled]="parentUnits.length === 0 ? true : null">
+                <option [ngValue]="null">بدون (وحدة رئيسية)</option>
+                <option *ngFor="let parent of parentUnits" [ngValue]="parent.id">
+                  {{ parent.name }} ({{ parent.code }})
+                </option>
+              </select>
+              <span class="field-hint" *ngIf="parentUnits.length === 0 && unitForm.get('branchId')?.value">
+                لا توجد وحدات في هذا الفرع
+              </span>
+            </div>
+
+            <!-- Display Order -->
+            <div class="form-group">
+              <label>ترتيب العرض</label>
+              <input 
+                type="number" 
+                class="form-control"
+                formControlName="displayOrder"
+                min="0"
+                placeholder="0">
+            </div>
+
+            <!-- Description -->
+            <div class="form-group full-width">
+              <label>الوصف</label>
+              <textarea 
+                class="form-control"
+                formControlName="description"
+                rows="3"
+                [class.is-invalid]="isFieldInvalid('description')"
+                placeholder="وصف الوحدة التنظيمية (اختياري)..."></textarea>
+              <span class="error-message" *ngIf="isFieldInvalid('description')">
+                {{ getFieldError('description') }}
+              </span>
+            </div>
+
+            <!-- Is Active -->
+            <div class="form-group">
+              <label class="checkbox-wrapper">
+                <input type="checkbox" formControlName="isActive">
+                <span class="checkmark"></span>
+                <span class="checkbox-text">وحدة نشطة</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">
+            <i class="fas fa-times"></i>
+            إلغاء
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving || unitForm.invalid">
+            <i class="fas" [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+            {{ saving ? 'جاري الحفظ...' : 'حفظ' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Details Modal -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  
+  <div class="modal-overlay" *ngIf="showDetailsModal" (click)="closeModal()">
+    <div class="modal-container modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>
+          <i class="fas fa-info-circle"></i>
+          تفاصيل الوحدة التنظيمية
+        </h2>
+        <button class="close-btn" (click)="closeModal()" title="إغلاق">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <div class="modal-body" *ngIf="selectedUnit">
+        <div class="details-header">
+          <div class="details-title">
+            <span class="badge large" [ngClass]="getUnitTypeClass(selectedUnit.unitType)">
+              {{ selectedUnit.unitTypeText }}
+            </span>
+            <h3>{{ selectedUnit.name }}</h3>
+            <span class="code-badge">{{ selectedUnit.code }}</span>
+          </div>
+          <span class="status-badge" 
+                [class.active]="selectedUnit.isActive" 
+                [class.inactive]="!selectedUnit.isActive">
+            {{ selectedUnit.isActive ? 'نشط' : 'غير نشط' }}
+          </span>
+        </div>
+
+        <div class="details-grid">
+          <div class="detail-item">
+            <span class="detail-label">
+              <i class="fas fa-building"></i>
+              الفرع
+            </span>
+            <span class="detail-value">{{ selectedUnit.branchName || '-' }}</span>
+          </div>
+          
+          <div class="detail-item">
+            <span class="detail-label">
+              <i class="fas fa-sitemap"></i>
+              الوحدة الأعلى
+            </span>
+            <span class="detail-value">{{ selectedUnit.parentName || 'لا يوجد (وحدة رئيسية)' }}</span>
+          </div>
+          
+          <div class="detail-item">
+            <span class="detail-label">
+              <i class="fas fa-user-tie"></i>
+              المدير
+            </span>
+            <span class="detail-value">
+              <ng-container *ngIf="selectedUnit.managerName; else noManager">
+                {{ selectedUnit.managerName }}
+                <small *ngIf="selectedUnit.managerEmployeeNumber">({{ selectedUnit.managerEmployeeNumber }})</small>
+              </ng-container>
+              <ng-template #noManager>غير محدد</ng-template>
+            </span>
+          </div>
+          
+          <div class="detail-item">
+            <span class="detail-label">
+              <i class="fas fa-layer-group"></i>
+              المستوى
+            </span>
+            <span class="detail-value">
+              <span class="level-badge">{{ selectedUnit.level }}</span>
+            </span>
+          </div>
+          
+          <div class="detail-item">
+            <span class="detail-label">
+              <i class="fas fa-sort-numeric-up"></i>
+              ترتيب العرض
+            </span>
+            <span class="detail-value">{{ selectedUnit.displayOrder }}</span>
+          </div>
+          
+          <div class="detail-item">
+            <span class="detail-label">
+              <i class="fas fa-users"></i>
+              عدد الموظفين
+            </span>
+            <span class="detail-value">
+              <span class="employees-count">{{ selectedUnit.employeesCount }}</span>
+            </span>
+          </div>
+          
+          <div class="detail-item">
+            <span class="detail-label">
+              <i class="fas fa-folder-tree"></i>
+              الوحدات الفرعية
+            </span>
+            <span class="detail-value">{{ selectedUnit.childrenCount }}</span>
+          </div>
+          
+          <div class="detail-item">
+            <span class="detail-label">
+              <i class="fas fa-calendar-plus"></i>
+              تاريخ الإنشاء
+            </span>
+            <span class="detail-value">{{ selectedUnit.createdAt | date:'yyyy/MM/dd - hh:mm a' }}</span>
+          </div>
+          
+          <div class="detail-item" *ngIf="selectedUnit.updatedAt">
+            <span class="detail-label">
+              <i class="fas fa-calendar-check"></i>
+              آخر تحديث
+            </span>
+            <span class="detail-value">{{ selectedUnit.updatedAt | date:'yyyy/MM/dd - hh:mm a' }}</span>
+          </div>
+          
+          <div class="detail-item full-width" *ngIf="selectedUnit.description">
+            <span class="detail-label">
+              <i class="fas fa-align-right"></i>
+              الوصف
+            </span>
+            <span class="detail-value description">{{ selectedUnit.description }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModal()">
+          <i class="fas fa-times"></i>
+          إغلاق
+        </button>
+        <button type="button" class="btn btn-primary" (click)="editFromDetails()">
+          <i class="fas fa-edit"></i>
+          تعديل
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Delete Confirmation Modal -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  
+  <div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeModal()">
+    <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header modal-header-danger">
+        <h2>
+          <i class="fas fa-exclamation-triangle"></i>
+          تأكيد الحذف
+        </h2>
+        <button class="close-btn" (click)="closeModal()" title="إغلاق">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <div class="modal-body">
+        <div class="delete-warning">
+          <div class="warning-icon">
+            <i class="fas fa-trash-alt"></i>
+          </div>
+          <p class="warning-title">هل أنت متأكد من حذف الوحدة التنظيمية؟</p>
+          <p class="unit-name" *ngIf="selectedUnit">
+            <strong>{{ selectedUnit.name }}</strong>
+            <span class="code-badge small">{{ selectedUnit.code }}</span>
+          </p>
+          <div class="warning-info" *ngIf="selectedUnit">
+            <p *ngIf="selectedUnit.employeesCount > 0" class="warning-item">
+              <i class="fas fa-exclamation-circle"></i>
+              يوجد {{ selectedUnit.employeesCount }} موظف مرتبط بهذه الوحدة
+            </p>
+            <p *ngIf="selectedUnit.childrenCount > 0" class="warning-item">
+              <i class="fas fa-exclamation-circle"></i>
+              يوجد {{ selectedUnit.childrenCount }} وحدة فرعية
+            </p>
+          </div>
+          <p class="warning-text">
+            <i class="fas fa-info-circle"></i>
+            هذا الإجراء لا يمكن التراجع عنه
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModal()">
+          <i class="fas fa-times"></i>
+          إلغاء
+        </button>
+        <button 
+          type="button" 
+          class="btn btn-danger" 
+          (click)="deleteUnit()" 
+          [disabled]="saving">
+          <i class="fas" [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
+          {{ saving ? 'جاري الحذف...' : 'تأكيد الحذف' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Notification Toast -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  
+  <div class="notification-toast" 
+       [class.show]="notification.show"
+       [ngClass]="'toast-' + notification.type">
+    <i class="fas" [ngClass]="{
+      'fa-check-circle': notification.type === 'success',
+      'fa-exclamation-circle': notification.type === 'error',
+      'fa-exclamation-triangle': notification.type === 'warning'
+    }"></i>
+    <span>{{ notification.message }}</span>
+    <button class="toast-close" (click)="notification.show = false">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+
+</div>

@@ -1,0 +1,983 @@
+<!-- src/app/features/promotions/promotions.component.html -->
+
+<div class="promotions-container">
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- Header -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-icon">
+        <i class="fas fa-chart-line"></i>
+      </div>
+      <div class="header-text">
+        <h1>الترقيات والإجراءات الوظيفية</h1>
+        <p>إدارة الترقيات والنقل والتكليفات</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-action btn-secondary-action" (click)="processExpired()" [disabled]="processing">
+        <i class="fas fa-sync-alt" [class.fa-spin]="processing"></i>
+        <span>معالجة المنتهية</span>
+      </button>
+      <button class="btn-action btn-primary-action" (click)="openAddModal()">
+        <i class="fas fa-plus"></i>
+        <span>إجراء جديد</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- Statistics Cards -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="stats-grid" *ngIf="statistics">
+    <div class="stat-card stat-card-primary">
+      <div class="stat-icon">
+        <i class="fas fa-layer-group"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ statistics.totalPromotions }}</span>
+        <span class="stat-label">إجمالي الإجراءات</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-card-success">
+      <div class="stat-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ statistics.appliedPromotions }}</span>
+        <span class="stat-label">تم تطبيقها</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-card-warning">
+      <div class="stat-icon">
+        <i class="fas fa-hourglass-half"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ statistics.pendingApplication }}</span>
+        <span class="stat-label">بانتظار التطبيق</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-card-info">
+      <div class="stat-icon">
+        <i class="fas fa-money-bill-wave"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">{{ formatCurrency(statistics.totalSalaryIncrease) }}</span>
+        <span class="stat-label">إجمالي الزيادات</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- Tabs -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="tabs-container">
+    <div class="tabs-wrapper">
+      <button class="tab-btn" [class.active]="activeTab === 'all'" (click)="setActiveTab('all')">
+        <i class="fas fa-list"></i>
+        <span>جميع الإجراءات</span>
+        <span class="tab-badge">{{ totalCount }}</span>
+      </button>
+      <button class="tab-btn" [class.active]="activeTab === 'pending'" (click)="setActiveTab('pending')">
+        <i class="fas fa-clock"></i>
+        <span>بانتظار التطبيق</span>
+        <span class="tab-badge warning" *ngIf="pendingPromotions.length">{{ pendingPromotions.length }}</span>
+      </button>
+      <button class="tab-btn" [class.active]="activeTab === 'expiring'" (click)="setActiveTab('expiring')">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span>قاربت على الانتهاء</span>
+        <span class="tab-badge danger" *ngIf="expiringPromotions.length">{{ expiringPromotions.length }}</span>
+      </button>
+      <button class="tab-btn" [class.active]="activeTab === 'statistics'" (click)="setActiveTab('statistics')">
+        <i class="fas fa-chart-bar"></i>
+        <span>الإحصائيات</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- All Promotions Tab -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="tab-content" *ngIf="activeTab === 'all'">
+    <!-- Search & Filter Bar -->
+    <div class="filter-card">
+      <div class="filter-row">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" placeholder="بحث برقم القرار أو اسم الموظف..."
+                 [(ngModel)]="filter.searchTerm" (keyup.enter)="search()">
+        </div>
+        
+        <div class="filter-select">
+          <select [(ngModel)]="filter.actionType" (change)="applyFilters()">
+            <option [ngValue]="null">كل الأنواع</option>
+            <option *ngFor="let opt of actionTypeOptions" [ngValue]="opt.value">{{ opt.label }}</option>
+          </select>
+          <i class="fas fa-chevron-down"></i>
+        </div>
+
+        <div class="filter-select">
+          <select [(ngModel)]="filter.status" (change)="applyFilters()">
+            <option [ngValue]="null">كل الحالات</option>
+            <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">{{ opt.label }}</option>
+          </select>
+          <i class="fas fa-chevron-down"></i>
+        </div>
+
+        <div class="filter-select">
+          <select [(ngModel)]="filter.isApplied" (change)="applyFilters()">
+            <option [ngValue]="null">التطبيق</option>
+            <option [ngValue]="true">مطبق</option>
+            <option [ngValue]="false">غير مطبق</option>
+          </select>
+          <i class="fas fa-chevron-down"></i>
+        </div>
+
+        <button class="btn-search" (click)="search()">
+          <i class="fas fa-search"></i>
+          بحث
+        </button>
+        
+        <button class="btn-filter-toggle" [class.active]="showFilters" (click)="toggleFilters()">
+          <i class="fas fa-filter"></i>
+          <span class="filter-count" *ngIf="activeFiltersCount">{{ activeFiltersCount }}</span>
+        </button>
+      </div>
+
+      <!-- Advanced Filters -->
+      <div class="advanced-filters" [class.show]="showFilters">
+        <div class="filter-group">
+          <label>من تاريخ القرار</label>
+          <input type="date" [(ngModel)]="filter.decisionDateFrom">
+        </div>
+        <div class="filter-group">
+          <label>إلى تاريخ القرار</label>
+          <input type="date" [(ngModel)]="filter.decisionDateTo">
+        </div>
+        <div class="filter-group">
+          <label>من تاريخ النفاذ</label>
+          <input type="date" [(ngModel)]="filter.effectiveDateFrom">
+        </div>
+        <div class="filter-group">
+          <label>إلى تاريخ النفاذ</label>
+          <input type="date" [(ngModel)]="filter.effectiveDateTo">
+        </div>
+        <div class="filter-actions">
+          <button class="btn-reset" (click)="resetFilters()">
+            <i class="fas fa-times"></i>
+            إعادة تعيين
+          </button>
+          <button class="btn-apply" (click)="applyFilters()">
+            <i class="fas fa-filter"></i>
+            تطبيق
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Promotions Table -->
+    <div class="data-card">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>رقم القرار</th>
+              <th>الموظف</th>
+              <th>نوع الإجراء</th>
+              <th>تاريخ النفاذ</th>
+              <th>المسمى الجديد</th>
+              <th>الراتب الجديد</th>
+              <th>الحالة</th>
+              <th>التطبيق</th>
+              <th class="actions-col">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loading State -->
+            <tr *ngIf="loading" class="loading-row">
+              <td colspan="9">
+                <div class="loading-spinner">
+                  <div class="spinner"></div>
+                  <span>جاري التحميل...</span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Empty State -->
+            <tr *ngIf="!loading && promotions.length === 0" class="empty-row">
+              <td colspan="9">
+                <div class="empty-state">
+                  <div class="empty-icon">
+                    <i class="fas fa-inbox"></i>
+                  </div>
+                  <h4>لا توجد إجراءات</h4>
+                  <p>لم يتم العثور على أي إجراءات مطابقة</p>
+                  <button class="btn-add-empty" (click)="openAddModal()">
+                    <i class="fas fa-plus"></i>
+                    إضافة إجراء جديد
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Data Rows -->
+            <tr *ngFor="let promotion of promotions" class="data-row">
+              <td>
+                <div class="decision-info">
+                  <strong>{{ promotion.decisionNumber }}</strong>
+                  <small>{{ formatDate(promotion.decisionDate) }}</small>
+                </div>
+              </td>
+              <td>
+                <div class="employee-cell">
+                
+                  <div class="employee-info">
+                    <span class="name">{{ promotion.employeeName }}</span>
+                    <span class="number">{{ promotion.employeeNumber }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="type-badge" [attr.data-type]="promotion.actionType">
+                  <i class="fas" [ngClass]="getActionTypeIcon(promotion.actionType)"></i>
+                  {{ promotion.actionTypeText }}
+                </span>
+              </td>
+              <td>
+                <div class="date-cell">
+                  <span class="main-date">{{ formatDate(promotion.effectiveDate) }}</span>
+                  <span class="end-date" *ngIf="promotion.endDate">
+                    إلى: {{ formatDate(promotion.endDate) }}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="job-cell" *ngIf="promotion.newJobTitleName">
+                  <span class="new-job">{{ promotion.newJobTitleName }}</span>
+                  <span class="old-job" *ngIf="promotion.oldJobTitleName">
+                    من: {{ promotion.oldJobTitleName }}
+                  </span>
+                </div>
+                <span class="no-change" *ngIf="!promotion.newJobTitleName">-</span>
+              </td>
+              <td>
+                <div class="salary-cell">
+                  <span class="salary">{{ formatCurrency(promotion.newSalary) }}</span>
+                  <span class="increase" *ngIf="promotion.salaryIncreasePercentage">
+                    <i class="fas fa-arrow-up"></i>
+                    {{ promotion.salaryIncreasePercentage | number:'1.1-1' }}%
+                  </span>
+                </div>
+              </td>
+              <td>
+                <span class="status-badge" [attr.data-status]="promotion.status">
+                  {{ promotion.statusText }}
+                </span>
+              </td>
+              <td>
+                <span class="applied-badge" [class.applied]="promotion.isApplied" [class.pending]="!promotion.isApplied">
+                  <i class="fas" [ngClass]="promotion.isApplied ? 'fa-check-circle' : 'fa-hourglass-half'"></i>
+                  {{ promotion.isApplied ? 'مطبق' : 'بانتظار' }}
+                </span>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <button class="action-btn view" (click)="viewPromotion(promotion)" title="عرض">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  <button class="action-btn edit" (click)="openEditModal(promotion)"
+                          [disabled]="promotion.isApplied" title="تعديل">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button class="action-btn apply" (click)="openApplyModal(promotion)"
+                          [disabled]="promotion.isApplied || promotion.status !== PromotionStatus.Active"
+                          title="تطبيق">
+                    <i class="fas fa-play"></i>
+                  </button>
+                  <button class="action-btn cancel" (click)="openCancelModal(promotion)"
+                          [disabled]="promotion.status === PromotionStatus.Cancelled" title="إلغاء">
+                    <i class="fas fa-ban"></i>
+                  </button>
+                  <button class="action-btn delete" (click)="confirmDelete(promotion)"
+                          [disabled]="promotion.isApplied" title="حذف">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-wrapper" *ngIf="totalCount > 0">
+        <div class="pagination-info">
+          عرض {{ (filter.page - 1) * filter.pageSize + 1 }} إلى 
+          {{ filter.page * filter.pageSize > totalCount ? totalCount : filter.page * filter.pageSize }} 
+          من {{ totalCount }} إجراء
+        </div>
+        <div class="pagination-controls" *ngIf="totalPages > 1">
+          <button class="page-btn" [disabled]="filter.page === 1" (click)="goToPage(filter.page - 1)">
+            <i class="fas fa-chevron-right"></i>
+          </button>
+          <button class="page-btn" *ngFor="let p of pages" [class.active]="p === filter.page" (click)="goToPage(p)">
+            {{ p }}
+          </button>
+          <button class="page-btn" [disabled]="filter.page === totalPages" (click)="goToPage(filter.page + 1)">
+            <i class="fas fa-chevron-left"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- Pending Tab -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="tab-content" *ngIf="activeTab === 'pending'">
+    <div class="data-card">
+      <div class="card-header warning-header">
+        <div class="header-icon">
+          <i class="fas fa-clock"></i>
+        </div>
+        <h3>إجراءات بانتظار التطبيق</h3>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>رقم القرار</th>
+              <th>الموظف</th>
+              <th>نوع الإجراء</th>
+              <th>تاريخ النفاذ</th>
+              <th>المسمى الجديد</th>
+              <th>الراتب الجديد</th>
+              <th class="actions-col">الإجراء</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="pendingPromotions.length === 0" class="empty-row">
+              <td colspan="7">
+                <div class="empty-state success">
+                  <div class="empty-icon">
+                    <i class="fas fa-check-circle"></i>
+                  </div>
+                  <h4>لا توجد إجراءات بانتظار التطبيق</h4>
+                  <p>تم تطبيق جميع الإجراءات المعلقة</p>
+                </div>
+              </td>
+            </tr>
+            <tr *ngFor="let promotion of pendingPromotions" class="data-row">
+              <td><strong>{{ promotion.decisionNumber }}</strong></td>
+              <td>
+                <div class="employee-cell">
+                
+                  <div class="employee-info">
+                    <span class="name">{{ promotion.employeeName }}</span>
+                    <span class="number">{{ promotion.employeeNumber }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="type-badge" [attr.data-type]="promotion.actionType">
+                  {{ promotion.actionTypeText }}
+                </span>
+              </td>
+              <td>{{ formatDate(promotion.effectiveDate) }}</td>
+              <td>{{ promotion.newJobTitleName || '-' }}</td>
+              <td>{{ formatCurrency(promotion.newSalary) }}</td>
+              <td>
+                <button class="btn-apply-action" (click)="openApplyModal(promotion)">
+                  <i class="fas fa-play"></i>
+                  تطبيق
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- Expiring Tab -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="tab-content" *ngIf="activeTab === 'expiring'">
+    <div class="data-card">
+      <div class="card-header danger-header">
+        <div class="header-icon">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h3>إجراءات قاربت على الانتهاء (خلال 30 يوم)</h3>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>رقم القرار</th>
+              <th>الموظف</th>
+              <th>نوع الإجراء</th>
+              <th>تاريخ الانتهاء</th>
+              <th>الأيام المتبقية</th>
+              <th class="actions-col">الإجراء</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="expiringPromotions.length === 0" class="empty-row">
+              <td colspan="6">
+                <div class="empty-state success">
+                  <div class="empty-icon">
+                    <i class="fas fa-check-circle"></i>
+                  </div>
+                  <h4>لا توجد إجراءات قاربت على الانتهاء</h4>
+                  <p>جميع الإجراءات سارية لأكثر من 30 يوماً</p>
+                </div>
+              </td>
+            </tr>
+            <tr *ngFor="let promotion of expiringPromotions" class="data-row">
+              <td><strong>{{ promotion.decisionNumber }}</strong></td>
+              <td>{{ promotion.employeeName }}</td>
+              <td>
+                <span class="type-badge" [attr.data-type]="promotion.actionType">
+                  {{ promotion.actionTypeText }}
+                </span>
+              </td>
+              <td>{{ formatDate(promotion.endDate) }}</td>
+              <td>
+                <span class="days-badge" [class.critical]="calculateDaysRemaining(promotion.endDate) <= 7">
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ calculateDaysRemaining(promotion.endDate) }} يوم
+                </span>
+              </td>
+              <td>
+                <button class="btn-view-action" (click)="viewPromotion(promotion)">
+                  <i class="fas fa-eye"></i>
+                  عرض
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- Statistics Tab -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="tab-content" *ngIf="activeTab === 'statistics' && statistics">
+    <div class="stats-layout">
+      <!-- By Type -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="fas fa-chart-pie"></i>
+          <h3>الإجراءات حسب النوع</h3>
+        </div>
+        <div class="chart-body">
+          <div class="progress-item" *ngFor="let item of statistics.promotionsByType | keyvalue; let i = index">
+            <div class="progress-header">
+              <span class="progress-label">{{ item.key }}</span>
+              <span class="progress-value">{{ item.value }}</span>
+            </div>
+            <div class="progress-bar-wrapper">
+              <div class="progress-bar-fill" 
+                   [style.width.%]="statistics.totalPromotions > 0 ? (item.value / statistics.totalPromotions) * 100 : 0"
+                   [attr.data-index]="i">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="summary-card">
+        <div class="summary-header">
+          <i class="fas fa-info-circle"></i>
+          <h3>ملخص الإحصائيات</h3>
+        </div>
+        <div class="summary-body">
+          <div class="summary-item">
+            <span class="summary-label">إجمالي الإجراءات</span>
+            <span class="summary-value">{{ statistics.totalPromotions }}</span>
+          </div>
+          <div class="summary-item success">
+            <span class="summary-label">الإجراءات النشطة</span>
+            <span class="summary-value">{{ statistics.activePromotions }}</span>
+          </div>
+          <div class="summary-item secondary">
+            <span class="summary-label">الإجراءات المنتهية</span>
+            <span class="summary-value">{{ statistics.expiredPromotions }}</span>
+          </div>
+          <div class="summary-item danger">
+            <span class="summary-label">الإجراءات الملغية</span>
+            <span class="summary-value">{{ statistics.cancelledPromotions }}</span>
+          </div>
+          <div class="summary-item info">
+            <span class="summary-label">متوسط نسبة الزيادة</span>
+            <span class="summary-value">{{ statistics.averageSalaryIncreasePercentage | number:'1.1-1' }}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Add/Edit Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" [class.show]="showPromotionModal" (click)="closePromotionModal()">
+  <div class="modal-container large" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="fas" [ngClass]="isEditMode ? 'fa-edit' : 'fa-plus'"></i>
+        <span>{{ isEditMode ? 'تعديل الإجراء' : 'إجراء جديد' }}</span>
+      </div>
+      <button class="modal-close" (click)="closePromotionModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <form [formGroup]="promotionForm" (ngSubmit)="savePromotion()">
+      <div class="modal-body">
+        <div class="form-grid">
+          <!-- رقم القرار -->
+          <div class="form-group">
+            <label class="form-label required">رقم القرار</label>
+            <input type="text" class="form-input" formControlName="decisionNumber"
+                   placeholder="أدخل رقم القرار"
+                   [class.invalid]="promotionForm.get('decisionNumber')?.touched && promotionForm.get('decisionNumber')?.invalid">
+            <span class="error-message" *ngIf="promotionForm.get('decisionNumber')?.touched && promotionForm.get('decisionNumber')?.invalid">
+              رقم القرار مطلوب
+            </span>
+          </div>
+
+          <!-- الموظف -->
+          <div class="form-group">
+            <label class="form-label required">الموظف</label>
+            <div class="select-wrapper">
+              <select class="form-select" formControlName="employeeId"
+                      [class.invalid]="promotionForm.get('employeeId')?.touched && promotionForm.get('employeeId')?.invalid">
+                <option [ngValue]="null">-- اختر الموظف --</option>
+                <option *ngFor="let emp of employees" [ngValue]="emp.id">
+                  {{ emp.nameAr || emp.name }} ({{ emp.employeeNumber }})
+                </option>
+              </select>
+              <i class="fas fa-chevron-down"></i>
+            </div>
+            <span class="error-message" *ngIf="promotionForm.get('employeeId')?.touched && promotionForm.get('employeeId')?.invalid">
+              الموظف مطلوب
+            </span>
+          </div>
+
+          <!-- نوع الإجراء -->
+          <div class="form-group">
+            <label class="form-label required">نوع الإجراء</label>
+            <div class="select-wrapper">
+              <select class="form-select" formControlName="actionType">
+                <option *ngFor="let opt of actionTypeOptions" [ngValue]="opt.value">
+                  {{ opt.label }}
+                </option>
+              </select>
+              <i class="fas fa-chevron-down"></i>
+            </div>
+          </div>
+
+          <!-- الراتب الجديد -->
+          <div class="form-group">
+            <label class="form-label required">الراتب الجديد</label>
+            <div class="input-with-suffix">
+              <input type="number" class="form-input" formControlName="newSalary"
+                     placeholder="0"
+                     [class.invalid]="promotionForm.get('newSalary')?.touched && promotionForm.get('newSalary')?.invalid">
+              <span class="input-suffix">ر.س</span>
+            </div>
+            <span class="error-message" *ngIf="promotionForm.get('newSalary')?.touched && promotionForm.get('newSalary')?.invalid">
+              الراتب مطلوب
+            </span>
+          </div>
+
+          <!-- تاريخ القرار -->
+          <div class="form-group">
+            <label class="form-label required">تاريخ القرار</label>
+            <input type="date" class="form-input" formControlName="decisionDate"
+                   [class.invalid]="promotionForm.get('decisionDate')?.touched && promotionForm.get('decisionDate')?.invalid">
+            <span class="error-message" *ngIf="promotionForm.get('decisionDate')?.touched && promotionForm.get('decisionDate')?.invalid">
+              تاريخ القرار مطلوب
+            </span>
+          </div>
+
+          <!-- تاريخ النفاذ -->
+          <div class="form-group">
+            <label class="form-label required">تاريخ النفاذ</label>
+            <input type="date" class="form-input" formControlName="effectiveDate"
+                   [class.invalid]="promotionForm.get('effectiveDate')?.touched && promotionForm.get('effectiveDate')?.invalid">
+            <span class="error-message" *ngIf="promotionForm.get('effectiveDate')?.touched && promotionForm.get('effectiveDate')?.invalid">
+              تاريخ النفاذ مطلوب
+            </span>
+          </div>
+
+          <!-- تاريخ الانتهاء -->
+          <div class="form-group">
+            <label class="form-label" 
+                   [class.required]="promotionForm.get('actionType')?.value === PromotionActionType.TemporaryAssignment">
+              تاريخ الانتهاء
+            </label>
+            <input type="date" class="form-input" formControlName="endDate">
+            <span class="hint-text" *ngIf="promotionForm.get('actionType')?.value === PromotionActionType.TemporaryAssignment">
+              مطلوب للندب المؤقت
+            </span>
+          </div>
+
+          <!-- الفرع الجديد -->
+          <div class="form-group">
+            <label class="form-label">الفرع الجديد</label>
+            <div class="select-wrapper">
+              <select class="form-select" formControlName="newBranchId">
+                <option [ngValue]="null">-- بدون تغيير --</option>
+                <option *ngFor="let branch of branches" [ngValue]="branch.id">{{ branch.name }}</option>
+              </select>
+              <i class="fas fa-chevron-down"></i>
+            </div>
+          </div>
+
+          <!-- سبب الإجراء -->
+          <div class="form-group full-width">
+            <label class="form-label">سبب الإجراء</label>
+            <textarea class="form-textarea" formControlName="reason" rows="2"
+                      placeholder="أدخل سبب الإجراء (اختياري)"></textarea>
+          </div>
+
+          <!-- ملاحظات -->
+          <div class="form-group full-width">
+            <label class="form-label">ملاحظات</label>
+            <textarea class="form-textarea" formControlName="notes" rows="2"
+                      placeholder="أدخل أي ملاحظات إضافية (اختياري)"></textarea>
+          </div>
+
+          <!-- تطبيق فوري -->
+          <div class="form-group full-width" *ngIf="!isEditMode">
+            <label class="checkbox-wrapper">
+              <input type="checkbox" formControlName="applyImmediately">
+              <span class="checkbox-custom"></span>
+              <span class="checkbox-label">تطبيق التغييرات على بيانات الموظف فوراً</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closePromotionModal()">إلغاء</button>
+        <button type="submit" class="btn-submit" [disabled]="saving">
+          <span class="spinner" *ngIf="saving"></span>
+          <span *ngIf="!saving">{{ isEditMode ? 'حفظ التعديلات' : 'إنشاء الإجراء' }}</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- View Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" [class.show]="showViewModal" (click)="closeViewModal()">
+  <div class="modal-container large" (click)="$event.stopPropagation()" *ngIf="selectedPromotion">
+    <div class="modal-header view-header">
+      <div class="modal-title">
+        <i class="fas fa-eye"></i>
+        <span>تفاصيل الإجراء - {{ selectedPromotion.decisionNumber }}</span>
+      </div>
+      <button class="modal-close" (click)="closeViewModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <!-- Employee Card -->
+      <div class="employee-card">
+       
+        <div class="employee-details">
+          <h3>{{ selectedPromotion.employeeName }}</h3>
+          <p>{{ selectedPromotion.employeeNumber }}</p>
+        </div>
+        <div class="employee-badge">
+          <span class="type-badge large" [attr.data-type]="selectedPromotion.actionType">
+            {{ selectedPromotion.actionTypeText }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Details Grid -->
+      <div class="details-grid">
+        <div class="detail-item">
+          <label>تاريخ القرار</label>
+          <span>{{ formatDate(selectedPromotion.decisionDate) }}</span>
+        </div>
+        <div class="detail-item">
+          <label>تاريخ النفاذ</label>
+          <span>{{ formatDate(selectedPromotion.effectiveDate) }}</span>
+        </div>
+        <div class="detail-item" *ngIf="selectedPromotion.endDate">
+          <label>تاريخ الانتهاء</label>
+          <span>{{ formatDate(selectedPromotion.endDate) }}</span>
+        </div>
+        <div class="detail-item">
+          <label>الحالة</label>
+          <div class="status-group">
+            <span class="status-badge" [attr.data-status]="selectedPromotion.status">
+              {{ selectedPromotion.statusText }}
+            </span>
+            <span class="applied-badge applied" *ngIf="selectedPromotion.isApplied">مطبق</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Salary Section -->
+      <div class="section-card">
+        <div class="section-header">
+          <i class="fas fa-money-bill-wave"></i>
+          <h4>تفاصيل الراتب</h4>
+        </div>
+        <div class="salary-comparison">
+          <div class="salary-item">
+            <label>الراتب السابق</label>
+            <span class="old-salary">{{ formatCurrency(selectedPromotion.oldSalary) }}</span>
+          </div>
+          <div class="salary-arrow">
+            <i class="fas fa-arrow-left"></i>
+          </div>
+          <div class="salary-item">
+            <label>الراتب الجديد</label>
+            <span class="new-salary">{{ formatCurrency(selectedPromotion.newSalary) }}</span>
+          </div>
+          <div class="salary-item" *ngIf="selectedPromotion.salaryIncreasePercentage">
+            <label>نسبة الزيادة</label>
+            <span class="increase-percentage">
+              <i class="fas fa-arrow-up"></i>
+              {{ selectedPromotion.salaryIncreasePercentage | number:'1.1-1' }}%
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reason & Notes -->
+      <div class="section-card" *ngIf="selectedPromotion.reason || selectedPromotion.notes">
+        <div class="section-header">
+          <i class="fas fa-clipboard"></i>
+          <h4>ملاحظات</h4>
+        </div>
+        <div class="notes-content">
+          <div class="note-item" *ngIf="selectedPromotion.reason">
+            <label>السبب</label>
+            <p>{{ selectedPromotion.reason }}</p>
+          </div>
+          <div class="note-item" *ngIf="selectedPromotion.notes">
+            <label>ملاحظات إضافية</label>
+            <p>{{ selectedPromotion.notes }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" (click)="closeViewModal()">إغلاق</button>
+      <button class="btn-secondary" (click)="viewEmployeeHistory(selectedPromotion.employeeId)">
+        <i class="fas fa-history"></i>
+        سجل الموظف
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Apply Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" [class.show]="showApplyModal" (click)="closeApplyModal()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header success-header">
+      <div class="modal-title">
+        <i class="fas fa-play"></i>
+        <span>تطبيق الإجراء</span>
+      </div>
+      <button class="modal-close" (click)="closeApplyModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <form [formGroup]="applyForm" (ngSubmit)="confirmApply()">
+      <div class="modal-body">
+        <div class="info-banner">
+          <i class="fas fa-info-circle"></i>
+          <p>سيتم تحديث بيانات الموظف وفقاً لهذا الإجراء</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ملاحظات إضافية (اختياري)</label>
+          <textarea class="form-textarea" formControlName="notes" rows="3"
+                    placeholder="أدخل أي ملاحظات..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeApplyModal()">إلغاء</button>
+        <button type="submit" class="btn-success" [disabled]="saving">
+          <span class="spinner" *ngIf="saving"></span>
+          <span *ngIf="!saving">تأكيد التطبيق</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Cancel Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" [class.show]="showCancelModal" (click)="closeCancelModal()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header warning-header">
+      <div class="modal-title">
+        <i class="fas fa-ban"></i>
+        <span>إلغاء الإجراء</span>
+      </div>
+      <button class="modal-close" (click)="closeCancelModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <form [formGroup]="cancelForm" (ngSubmit)="confirmCancel()">
+      <div class="modal-body">
+        <div class="warning-banner">
+          <i class="fas fa-exclamation-triangle"></i>
+          <p>هل أنت متأكد من إلغاء هذا الإجراء؟</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label required">سبب الإلغاء</label>
+          <textarea class="form-textarea" formControlName="reason" rows="3"
+                    placeholder="أدخل سبب الإلغاء..."
+                    [class.invalid]="cancelForm.get('reason')?.touched && cancelForm.get('reason')?.invalid"></textarea>
+          <span class="error-message" *ngIf="cancelForm.get('reason')?.touched && cancelForm.get('reason')?.invalid">
+            يجب إدخال سبب الإلغاء (10 أحرف على الأقل)
+          </span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeCancelModal()">تراجع</button>
+        <button type="submit" class="btn-warning" [disabled]="saving || cancelForm.invalid">
+          <span class="spinner" *ngIf="saving"></span>
+          <span *ngIf="!saving">تأكيد الإلغاء</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Delete Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" [class.show]="showDeleteModal" (click)="closeDeleteModal()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header danger-header">
+      <div class="modal-title">
+        <i class="fas fa-trash"></i>
+        <span>حذف الإجراء</span>
+      </div>
+      <button class="modal-close" (click)="closeDeleteModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="delete-warning">
+        <div class="warning-icon">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h4>هل أنت متأكد من حذف هذا الإجراء؟</h4>
+        <p>لا يمكن التراجع عن هذا الإجراء</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" (click)="closeDeleteModal()">إلغاء</button>
+      <button type="button" class="btn-danger" (click)="deletePromotion()" [disabled]="saving">
+        <span class="spinner" *ngIf="saving"></span>
+        <span *ngIf="!saving">تأكيد الحذف</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- History Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" [class.show]="showHistoryModal" (click)="closeHistoryModal()">
+  <div class="modal-container large" (click)="$event.stopPropagation()" *ngIf="employeeHistory">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="fas fa-history"></i>
+        <span>سجل ترقيات الموظف - {{ employeeHistory.employeeName }}</span>
+      </div>
+      <button class="modal-close" (click)="closeHistoryModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <!-- History Summary -->
+      <div class="history-summary">
+        <div class="summary-stat primary">
+          <span class="stat-value">{{ employeeHistory.totalPromotions }}</span>
+          <span class="stat-label">إجمالي الإجراءات</span>
+        </div>
+        <div class="summary-stat success">
+          <span class="stat-value">{{ formatCurrency(employeeHistory.totalSalaryIncrease) }}</span>
+          <span class="stat-label">إجمالي الزيادات</span>
+        </div>
+        <div class="summary-stat info">
+          <span class="stat-value">{{ employeeHistory.currentJobTitle || '-' }}</span>
+          <span class="stat-label">المسمى الحالي</span>
+        </div>
+        <div class="summary-stat warning">
+          <span class="stat-value">{{ formatCurrency(employeeHistory.currentSalary) }}</span>
+          <span class="stat-label">الراتب الحالي</span>
+        </div>
+      </div>
+
+      <!-- Timeline -->
+      <div class="history-timeline" *ngIf="employeeHistory.promotions?.length">
+        <div class="timeline-item" *ngFor="let promo of employeeHistory.promotions">
+          <div class="timeline-marker" [attr.data-type]="promo.actionType"></div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <h5>{{ promo.actionTypeText }}</h5>
+              <span class="timeline-date">{{ formatDate(promo.effectiveDate) }}</span>
+            </div>
+            <div class="timeline-body">
+              <span class="decision-number">{{ promo.decisionNumber }}</span>
+              <div class="timeline-details">
+                <span *ngIf="promo.newJobTitleName">المسمى: {{ promo.newJobTitleName }}</span>
+                <span class="increase" *ngIf="promo.salaryIncreasePercentage">
+                  <i class="fas fa-arrow-up"></i>
+                  {{ promo.salaryIncreasePercentage | number:'1.1-1' }}%
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="!employeeHistory.promotions?.length">
+        <div class="empty-icon">
+          <i class="fas fa-inbox"></i>
+        </div>
+        <h4>لا يوجد سجل إجراءات لهذا الموظف</h4>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" (click)="closeHistoryModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Toast Notifications -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="toast-container">
+  <div class="toast" *ngFor="let toast of toasts" [attr.data-type]="toast.type">
+    <i [class]="getToastIcon(toast.type)"></i>
+    <span class="toast-message">{{ toast.message }}</span>
+    <button class="toast-close" (click)="removeToast(toast)">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+</div>

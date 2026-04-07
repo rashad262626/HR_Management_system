@@ -1,0 +1,1276 @@
+// src/app/features/organization-units/organization-units.component.scss
+
+// 1. Variables
+$primary-color: #4f46e5;
+$primary-dark: #4338ca;
+$primary-light: #e0e7ff;
+$primary-lighter: #f5f5ff;
+
+$success-color: #10b981;
+$success-dark: #059669;
+$success-light: #d1fae5;
+
+$warning-color: #f59e0b;
+$warning-dark: #d97706;
+$warning-light: #fef3c7;
+
+$danger-color: #ef4444;
+$danger-dark: #dc2626;
+$danger-light: #fee2e2;
+
+$info-color: #06b6d4;
+$info-dark: #0891b2;
+$info-light: #cffafe;
+
+$text-primary: #1e293b;
+$text-secondary: #64748b;
+$text-muted: #94a3b8;
+$text-light: #cbd5e1;
+
+$bg-primary: #ffffff;
+$bg-secondary: #f8fafc;
+$bg-tertiary: #f1f5f9;
+
+$border-color: #e2e8f0;
+$border-radius: 8px;
+$border-radius-lg: 10px;
+$border-radius-xl: 12px;
+
+$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+$shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+$shadow-md: 0 4px 8px -2px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+$shadow-lg: 0 8px 12px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+$shadow-xl: 0 12px 20px -6px rgba(0, 0, 0, 0.15);
+
+$transition: all 0.2s ease;
+$transition-fast: all 0.15s ease;
+
+// 2. General Layout
+.organization-units-page {
+  padding: 12px;
+  direction: rtl;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  background-color: $bg-secondary;
+  min-height: 100vh;
+  color: $text-primary;
+  font-size: 13px;
+}
+
+// 3. Page Header
+.page-header {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid $border-color;
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .title-section {
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: $text-primary;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      i {
+        color: $primary-color;
+        font-size: 1rem;
+      }
+    }
+
+    .page-subtitle {
+      color: $text-secondary;
+      margin-top: 2px;
+      font-size: 0.8rem;
+      font-weight: 400;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .view-toggle {
+    display: flex;
+    background: $bg-tertiary;
+    border-radius: $border-radius;
+    padding: 2px;
+    box-shadow: $shadow-sm;
+
+    .toggle-btn {
+      padding: 6px 14px;
+      border: none;
+      background: transparent;
+      color: $text-secondary;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: $transition;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      font-size: 0.8rem;
+
+      i { font-size: 0.85rem; }
+
+      &.active {
+        background: $bg-primary;
+        color: $primary-color;
+        box-shadow: $shadow-sm;
+      }
+
+      &:hover:not(.active) {
+        background: rgba($primary-color, 0.05);
+      }
+    }
+  }
+}
+
+// 4. Buttons
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-radius: $border-radius;
+  border: none;
+  cursor: pointer;
+  transition: $transition;
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    opacity: 0;
+    z-index: -1;
+    transition: opacity 0.2s ease;
+  }
+
+  &:hover::before { opacity: 0.1; }
+
+  &.btn-primary {
+    background: linear-gradient(135deg, $primary-color, $primary-dark);
+    color: white;
+    box-shadow: $shadow-sm;
+
+    &:hover {
+      transform: translateY(-1px);
+      box-shadow: $shadow;
+    }
+  }
+
+  &.btn-secondary {
+    background: $bg-primary;
+    color: $text-primary;
+    border: 1px solid $border-color;
+
+    &:hover {
+      border-color: $primary-color;
+      color: $primary-color;
+    }
+  }
+
+  &.btn-danger {
+    background: linear-gradient(135deg, $danger-color, $danger-dark);
+    color: white;
+    box-shadow: $shadow-sm;
+
+    &:hover {
+      transform: translateY(-1px);
+      box-shadow: $shadow;
+    }
+  }
+
+  &.btn-outline-primary {
+    background: transparent;
+    border: 1.5px solid $primary-color;
+    color: $primary-color;
+
+    &:hover {
+      background: $primary-color;
+      color: white;
+    }
+  }
+
+  &.btn-outline-secondary {
+    background: transparent;
+    border: 1.5px solid $border-color;
+    color: $text-secondary;
+
+    &:hover {
+      border-color: $primary-color;
+      color: $primary-color;
+    }
+  }
+
+  &.btn-sm {
+    padding: 5px 10px;
+    font-size: 0.75rem;
+  }
+
+  &.btn-lg {
+    padding: 9px 20px;
+    font-size: 0.85rem;
+  }
+
+  i { font-size: 0.8rem; }
+}
+
+// 5. Filters
+.filters-section {
+  margin-bottom: 12px;
+
+  .filters-card {
+    background: $bg-primary;
+    border-radius: $border-radius-lg;
+    padding: 12px;
+    box-shadow: $shadow;
+    border: 1px solid $border-color;
+  }
+
+  .filters-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 140px;
+
+    &.search-group {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: $text-secondary;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    &.filter-actions {
+      align-self: flex-end;
+      margin-top: 10px;
+    }
+  }
+
+  .search-input-wrapper {
+    position: relative;
+
+    i {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: $text-muted;
+      font-size: 0.85rem;
+    }
+
+    input {
+      padding: 7px 36px 7px 12px;
+      width: 100%;
+      border: 1.5px solid $border-color;
+      border-radius: $border-radius;
+      font-size: 0.8rem;
+      transition: $transition;
+
+      &:focus {
+        outline: none;
+        border-color: $primary-color;
+        box-shadow: 0 0 0 2px rgba($primary-color, 0.1);
+      }
+
+      &::placeholder { color: $text-muted; }
+    }
+
+    .clear-btn {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: $text-muted;
+      cursor: pointer;
+      font-size: 0.85rem;
+
+      &:hover { color: $danger-color; }
+    }
+  }
+
+  select.form-control {
+    padding: 7px 12px;
+    border: 1.5px solid $border-color;
+    border-radius: $border-radius;
+    font-size: 0.8rem;
+    transition: $transition;
+    background: $bg-primary;
+
+    &:focus {
+      outline: none;
+      border-color: $primary-color;
+    }
+  }
+}
+
+// 6. Stats Cards
+.stats-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.stat-card {
+  background: $bg-primary;
+  border-radius: $border-radius-lg;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: $shadow;
+  border: 1px solid $border-color;
+  transition: $transition;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $shadow-md;
+    border-color: $primary-color;
+  }
+
+  .stat-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: $border-radius;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    color: white;
+    flex-shrink: 0;
+
+    &.bg-primary { background: linear-gradient(135deg, $primary-color, $primary-dark); }
+    &.bg-success { background: linear-gradient(135deg, $success-color, $success-dark); }
+    &.bg-info    { background: linear-gradient(135deg, $info-color, $info-dark); }
+    &.bg-warning { background: linear-gradient(135deg, $warning-color, $warning-dark); }
+  }
+
+  .stat-content { flex: 1; }
+
+  .stat-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: $text-primary;
+    display: block;
+  }
+
+  .stat-label {
+    color: $text-secondary;
+    font-size: 0.75rem;
+    font-weight: 400;
+    margin-top: 2px;
+  }
+}
+
+// 7. Data Table
+.table-card {
+  background: $bg-primary;
+  border-radius: $border-radius-lg;
+  box-shadow: $shadow;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid $border-color;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 0.8rem;
+
+  th {
+    padding: 8px 12px;
+    background: $bg-secondary;
+    color: $text-secondary;
+    font-weight: 600;
+    border-bottom: 2px solid $border-color;
+    text-align: right;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 7px 12px;
+    border-bottom: 1px solid $border-color;
+    vertical-align: middle;
+    transition: background-color 0.15s ease;
+  }
+
+  tbody tr {
+    transition: $transition;
+
+    &:hover {
+      background: rgba($primary-color, 0.03);
+    }
+
+    &.inactive {
+      opacity: 0.7;
+
+      &:hover {
+        background: rgba($danger-color, 0.05) !important;
+      }
+    }
+  }
+
+  .th-actions {
+    width: 90px;
+    text-align: center;
+  }
+}
+
+// 8. Badges
+.badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &.badge-administration { background: $primary-light; color: $primary-color; }
+  &.badge-department     { background: $success-light; color: $success-color; }
+  &.badge-unit           { background: $info-light;    color: $info-color; }
+  &.badge-success        { background: $success-light; color: $success-color; }
+  &.badge-danger         { background: $danger-light;  color: $danger-color; }
+  &.badge-warning        { background: $warning-light; color: $warning-color; }
+  &.badge-info           { background: $info-light;    color: $info-color; }
+
+  &.large {
+    padding: 5px 12px;
+    font-size: 0.78rem;
+  }
+}
+
+// 9. Modals
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 12px;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.modal-container {
+  background: $bg-primary;
+  border-radius: $border-radius-xl;
+  width: 100%;
+  max-width: 500px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: $shadow-xl;
+  animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+
+  &.modal-lg { max-width: 680px; }
+  &.modal-sm { max-width: 360px; }
+}
+
+.modal-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid $border-color;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: $bg-secondary;
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: $text-primary;
+
+    i {
+      color: $primary-color;
+      font-size: 0.95rem;
+    }
+  }
+
+  .close-btn {
+    background: none;
+    border: none;
+    font-size: 1rem;
+    cursor: pointer;
+    color: $text-muted;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: $transition;
+
+    &:hover {
+      background: $bg-tertiary;
+      color: $danger-color;
+    }
+  }
+
+  &.modal-header-danger {
+    background: $danger-light;
+    border-bottom-color: $danger-color;
+
+    h2 i { color: $danger-color; }
+  }
+}
+
+.modal-body {
+  padding: 14px 16px 0;
+  overflow-y: auto;
+  max-height: calc(85vh - 120px);
+}
+
+.modal-footer {
+  padding: 10px 16px;
+  border-top: 1px solid $border-color;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  background: $bg-secondary;
+
+  button { min-width: 80px; }
+}
+
+// 10. Tree View
+.tree-card {
+  background: $bg-primary;
+  border-radius: $border-radius-lg;
+  padding: 12px;
+  box-shadow: $shadow;
+  border: 1px solid $border-color;
+}
+
+.tree-node {
+  margin: 6px 0;
+
+  .node-content {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    background: $bg-primary;
+    border: 1.5px solid $border-color;
+    border-radius: $border-radius;
+    transition: all 0.2s ease;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $primary-color;
+      background: $primary-light;
+      transform: translateX(2px);
+    }
+
+    &.inactive {
+      opacity: 0.7;
+      border-color: $border-color;
+
+      &:hover {
+        background: $danger-light;
+        border-color: $danger-color;
+      }
+    }
+  }
+
+  .node-info {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .node-name {
+    font-weight: 600;
+    color: $text-primary;
+    font-size: 0.82rem;
+  }
+
+  .node-code {
+    color: $text-muted;
+    font-size: 0.72rem;
+  }
+
+  .node-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: $text-secondary;
+    font-size: 0.72rem;
+
+    i { font-size: 0.75rem; }
+  }
+}
+
+.expand-btn {
+  background: none;
+  border: none;
+  color: $primary-color;
+  cursor: pointer;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: $transition;
+
+  &:hover {
+    background: $primary-light;
+    color: $primary-dark;
+  }
+}
+
+.tree-container {
+  .branch-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: $bg-secondary;
+    border-radius: $border-radius;
+    margin-bottom: 8px;
+    border-left: 3px solid $primary-color;
+
+    i {
+      color: $primary-color;
+      font-size: 0.95rem;
+    }
+
+    .branch-name {
+      font-weight: 600;
+      color: $text-primary;
+      font-size: 0.88rem;
+    }
+
+    .branch-code {
+      color: $text-muted;
+      font-size: 0.75rem;
+    }
+  }
+
+  .empty-branch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: $bg-tertiary;
+    border-radius: $border-radius;
+    margin-bottom: 8px;
+    color: $text-secondary;
+    font-size: 0.78rem;
+
+    i { color: $info-color; }
+  }
+}
+
+// 11. Toast Notifications
+.notification-toast {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  padding: 12px 16px;
+  background: $bg-primary;
+  border-radius: $border-radius-lg;
+  box-shadow: $shadow-lg;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 2000;
+  transform: translateX(-150%);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-left: 3px solid;
+  font-size: 0.8rem;
+
+  &.show { transform: translateX(0); }
+
+  &.toast-success { border-left-color: $success-color; }
+  &.toast-error   { border-left-color: $danger-color; }
+  &.toast-warning { border-left-color: $warning-color; }
+
+  i { font-size: 1rem; }
+
+  span {
+    font-weight: 500;
+    color: $text-primary;
+  }
+
+  .toast-close {
+    background: none;
+    border: none;
+    color: $text-muted;
+    cursor: pointer;
+    font-size: 0.85rem;
+    margin-left: auto;
+
+    &:hover { color: $danger-color; }
+  }
+}
+
+// 12. Loading
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 10;
+  backdrop-filter: blur(2px);
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid $border-color;
+  border-top-color: $primary-color;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@keyframes modalSlideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+// 13. Form Elements
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  .full-width { grid-column: span 2; }
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+
+  label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $text-secondary;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    &.required::after {
+      content: '*';
+      color: $danger-color;
+    }
+  }
+
+  .form-control {
+    padding: 7px 12px;
+    border: 1.5px solid $border-color;
+    border-radius: $border-radius;
+    font-size: 0.8rem;
+    transition: $transition;
+    background: $bg-primary;
+    color: $text-primary;
+
+    &:focus {
+      outline: none;
+      border-color: $primary-color;
+      box-shadow: 0 0 0 2px rgba($primary-color, 0.1);
+    }
+
+    &::placeholder { color: $text-muted; }
+
+    &.is-invalid {
+      border-color: $danger-color;
+
+      &:focus {
+        box-shadow: 0 0 0 2px rgba($danger-color, 0.1);
+      }
+    }
+  }
+
+  .error-message {
+    color: $danger-color;
+    font-size: 0.7rem;
+    margin-top: 2px;
+    font-weight: 500;
+  }
+
+  .field-hint {
+    color: $text-muted;
+    font-size: 0.7rem;
+    margin-top: 2px;
+  }
+
+  textarea.form-control {
+    min-height: 60px;
+    resize: vertical;
+  }
+}
+
+.checkbox-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: $text-secondary;
+
+  input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .checkmark {
+    width: 15px;
+    height: 15px;
+    background-color: $bg-tertiary;
+    border: 1.5px solid $border-color;
+    border-radius: 3px;
+    position: relative;
+    transition: $transition;
+
+    &:after {
+      content: '';
+      position: absolute;
+      display: none;
+    }
+  }
+
+  input:checked ~ .checkmark {
+    background-color: $primary-color;
+    border-color: $primary-color;
+
+    &:after { display: block; }
+  }
+
+  .checkbox-text { font-weight: 500; }
+}
+
+// 14. Table-specific badges
+.code-badge {
+  background: $primary-light;
+  color: $primary-color;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.unit-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name {
+  font-weight: 600;
+  color: $text-primary;
+  font-size: 0.8rem;
+}
+
+.level-badge {
+  background: $info-light;
+  color: $info-color;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.employees-count {
+  background: $success-light;
+  color: $success-color;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+// 15. Tree lines
+.tree-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.tree-node {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 11px;
+    width: 1.5px;
+    background: $border-color;
+  }
+
+  &:last-child::before { display: none; }
+}
+
+// 16. Details
+.details-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid $border-color;
+}
+
+.details-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  &.full-width { grid-column: span 2; }
+
+  .detail-label {
+    font-size: 0.72rem;
+    color: $text-secondary;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+  }
+
+  .detail-value {
+    font-size: 0.82rem;
+    color: $text-primary;
+    font-weight: 500;
+
+    &.description {
+      font-weight: 400;
+      line-height: 1.4;
+    }
+  }
+}
+
+.status-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 600;
+
+  &.active   { background: $success-light; color: $success-color; }
+  &.inactive { background: $danger-light;  color: $danger-color; }
+}
+
+// 17. Delete Warning
+.delete-warning {
+  text-align: center;
+  padding: 12px 0;
+
+  .warning-icon {
+    width: 44px;
+    height: 44px;
+    background: $danger-light;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+    color: $danger-color;
+    font-size: 1.3rem;
+  }
+
+  .warning-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: $text-primary;
+    margin-bottom: 10px;
+  }
+
+  .unit-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $danger-color;
+    margin-bottom: 10px;
+    word-break: break-all;
+  }
+
+  .warning-info {
+    background: rgba($danger-color, 0.05);
+    border-radius: $border-radius;
+    padding: 10px;
+    margin-bottom: 10px;
+    text-align: right;
+
+    .warning-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+      color: $danger-color;
+      font-size: 0.78rem;
+    }
+  }
+
+  .warning-text {
+    color: $text-secondary;
+    font-size: 0.78rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+}
+
+// 18. Empty State
+.empty-state {
+  text-align: center;
+  padding: 30px 12px;
+  color: $text-secondary;
+
+  .empty-icon {
+    font-size: 2.5rem;
+    color: $primary-light;
+    margin-bottom: 10px;
+  }
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: $text-primary;
+    margin-bottom: 6px;
+  }
+
+  p {
+    margin-bottom: 14px;
+    font-size: 0.82rem;
+  }
+}
+
+// 19. Action Buttons
+.action-buttons {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+.action-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: $transition;
+  background: transparent;
+  color: $text-muted;
+
+  i { font-size: 0.75rem; }
+
+  &.view:hover   { background: $primary-light; color: $primary-color; }
+  &.edit:hover   { background: $warning-light; color: $warning-color; }
+  &.delete:hover { background: $danger-light;  color: $danger-color; }
+}
+
+// 20. Table Header & Pagination
+.content-section {
+  margin-bottom: 12px;
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: $bg-secondary;
+  border-bottom: 1px solid $border-color;
+
+  .table-info {
+    color: $text-secondary;
+    font-size: 0.78rem;
+  }
+
+  .table-actions {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: $bg-secondary;
+  border-top: 1px solid $border-color;
+  margin-top: 4px;
+
+  .pagination-info {
+    color: $text-secondary;
+    font-size: 0.78rem;
+  }
+
+  .pagination {
+    display: flex;
+    gap: 3px;
+  }
+
+  .page-btn {
+    min-width: 28px;
+    height: 28px;
+    border-radius: 5px;
+    border: 1px solid $border-color;
+    background: $bg-primary;
+    color: $text-secondary;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: $transition;
+    font-size: 0.75rem;
+
+    &:hover:not(:disabled) {
+      background: $primary-light;
+      color: $primary-color;
+      border-color: $primary-color;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &.active {
+      background: $primary-color;
+      color: white;
+      border-color: $primary-color;
+    }
+  }
+
+  .page-size-selector {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: $text-secondary;
+
+    select {
+      padding: 4px 8px;
+      border: 1px solid $border-color;
+      border-radius: 5px;
+      background: $bg-primary;
+      font-size: 0.78rem;
+    }
+  }
+}
+
+// 21. Responsive
+@media (max-width: 1024px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .stats-section { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  .organization-units-page { padding: 8px; }
+
+  .page-header {
+    margin-bottom: 8px;
+
+    .header-content {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .title-section { margin-bottom: 8px; }
+  }
+
+  .filters-row { flex-direction: column; }
+  .filter-group { min-width: 100%; }
+  .stats-section { grid-template-columns: 1fr 1fr; }
+
+  .modal-container {
+    margin: 8px;
+    max-height: calc(100vh - 16px);
+  }
+
+  .modal-header h2 { font-size: 0.95rem; }
+}
+
+@media (max-width: 480px) {
+  .btn {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+
+  .pagination-wrapper {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pagination { justify-content: center; }
+
+  .stats-section { grid-template-columns: 1fr; }
+}

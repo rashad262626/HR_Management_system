@@ -1,0 +1,830 @@
+<!-- src/app/pages/employees/employees.component.html -->
+
+<div class="employees-container" dir="rtl" (click)="onDocumentClick()">
+  
+  <!-- Toast -->
+  <div class="toast" [class.show]="showToast" [class.success]="toastType === 'success'" 
+       [class.error]="toastType === 'error'" [class.info]="toastType === 'info'">
+    {{ toastMessage }}
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Header -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="title-section">
+        <h1>👥 إدارة الموظفين</h1>
+        <p class="subtitle">عرض وإدارة جميع موظفي المؤسسة</p>
+      </div>
+      <button class="btn btn-add" (click)="openCreateModal()">
+        ➕ إضافة موظف جديد
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Statistics -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <div class="stats-container" *ngIf="statistics">
+    <div class="stat-card">
+      <span class="stat-icon blue">👥</span>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.totalEmployees }}</span>
+        <span class="stat-label">إ جمالي الموظفين</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon green">✅</span>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.activeEmployees }}</span>
+        <span class="stat-label">موظفين نشطين</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon orange">⏸️</span>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.suspendedEmployees }}</span>
+        <span class="stat-label">موظفين موقوفين</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon red">❌</span>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.terminatedEmployees }}</span>
+        <span class="stat-label">موظفين منتهين</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon purple">🆕</span>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.newHiresThisMonth }}</span>
+        <span class="stat-label">تعيينات الشهر</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon teal">👨</span>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.maleEmployees }}</span>
+        <span class="stat-label">ذكور</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon pink">👩</span>
+      <div class="stat-info">
+        <span class="stat-value">{{ statistics.femaleEmployees }}</span>
+        <span class="stat-label">إناث</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Filters -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <div class="filters-container">
+    <div class="filter-row">
+      <!-- Search -->
+      <div class="filter-item search-item">
+        <input type="text" placeholder="🔍 ابحث بالاسم، الرقم، الهوية، أو الهاتف..."
+               [value]="filter.searchTerm" (input)="onSearch($event)"/>
+      </div>
+
+      <!-- Branch -->
+      <div class="filter-item">
+        <select (change)="onBranchFilterChange($event)">
+          <option value="">كل الفروع</option>
+          <option *ngFor="let branch of branches" [value]="branch.id">{{ branch.name }}</option>
+        </select>
+      </div>
+
+      <!-- Status -->
+      <div class="filter-item">
+        <select (change)="onStatusFilterChange($event)">
+          <option value="">كل الحالات</option>
+          <option [value]="EmployeeStatus.Active">نشط</option>
+          <option [value]="EmployeeStatus.Suspended">موقوف</option>
+          <option [value]="EmployeeStatus.Terminated">منتهي</option>
+        </select>
+      </div>
+
+      <!-- Advanced Filters Toggle -->
+      <button class="btn btn-filter" (click)="toggleAdvancedFilters()">
+        🔽 فلاتر متقدمة
+      </button>
+
+      <!-- Reset -->
+      <button class="btn btn-reset" (click)="resetFilter()">
+        🔄 إعادة تعيين
+      </button>
+    </div>
+
+    <!-- Advanced Filters -->
+    <div class="advanced-filters" *ngIf="showAdvancedFilters">
+      <div class="filter-row">
+        <div class="filter-item">
+          <label>الوحدة التنظيمية</label>
+          <select [(ngModel)]="filter.organizationUnitId">
+            <option value="">الكل</option>
+            <option *ngFor="let unit of organizationUnits" [value]="unit.id">{{ unit.name }}</option>
+          </select>
+        </div>
+
+        <div class="filter-item">
+          <label>المسمى الوظيفي</label>
+          <select [(ngModel)]="filter.jobTitleId">
+            <option value="">الكل</option>
+            <option *ngFor="let job of jobTitles" [value]="job.id">{{ job.name }}</option>
+          </select>
+        </div>
+
+        <div class="filter-item">
+          <label>الجنس</label>
+          <select [(ngModel)]="filter.gender">
+            <option value="">الكل</option>
+            <option [value]="Gender.Male">ذكر</option>
+            <option [value]="Gender.Female">أنثى</option>
+          </select>
+        </div>
+
+        <div class="filter-item">
+          <label>نوع التوظيف</label>
+          <select [(ngModel)]="filter.employmentType">
+            <option value="">الكل</option>
+            <option [value]="EmploymentType.FullTime">دوام كامل</option>
+            <option [value]="EmploymentType.PartTime">دوام جزئي</option>
+            <option [value]="EmploymentType.Temporary">مؤقت</option>
+          </select>
+        </div>
+
+        <div class="filter-item">
+          <label>الجنسية</label>
+          <select [(ngModel)]="filter.nationality">
+            <option value="">الكل</option>
+            <option *ngFor="let nat of nationalities" [value]="nat">{{ nat }}</option>
+          </select>
+        </div>
+
+        <div class="filter-item">
+          <label>تاريخ التعيين من</label>
+          <input type="date" [(ngModel)]="filter.hireDateFrom"/>
+        </div>
+
+        <div class="filter-item">
+          <label>تاريخ التعيين إلى</label>
+          <input type="date" [(ngModel)]="filter.hireDateTo"/>
+        </div>
+
+        <div class="filter-item checkbox-filter">
+          <label>
+            <input type="checkbox" [(ngModel)]="filter.includeChildUnits"/>
+            <span>تضمين الوحدات الفرعية</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn btn-apply" (click)="applyFilter()">تطبيق الفلاتر</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Table -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <div class="table-container">
+    <div class="loading-overlay" *ngIf="isLoading">
+      <div class="spinner"></div>
+    </div>
+
+    <table *ngIf="!isLoading">
+      <thead>
+        <tr>
+          <th width="5%">#</th>
+          <th width="8%">الصورة</th>
+          <th width="10%">رقم الموظف</th>
+          <th width="15%">الاسم</th>
+          <th width="12%">الفرع</th>
+          <th width="12%">الوحدة التنظيمية</th>
+          <th width="12%">المسمى الوظيفي</th>
+          <th width="10%">الهاتف</th>
+          <th width="8%">الحالة</th>
+          <th width="8%">الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let employee of employees; let i = index">
+          <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+          <td>
+            <div class="employee-photo">
+              <img *ngIf="employee.photoPath" [src]="employee.photoPath" [alt]="employee.nameAr"/>
+              <div *ngIf="!employee.photoPath" class="photo-placeholder">
+                {{ employee.nameAr.charAt(0) }}
+              </div>
+            </div>
+          </td>
+          <td><code>{{ employee.employeeNumber }}</code></td>
+          <td>
+            <div class="employee-name">
+              <span class="name">{{ employee.nameAr }}</span>
+              <small class="years">{{ employee.yearsOfService }} سنوات خدمة</small>
+            </div>
+          </td>
+          <td>{{ employee.branchName || '-' }}</td>
+          <td>{{ employee.organizationUnitName || '-' }}</td>
+          <td>{{ employee.jobTitleName || '-' }}</td>
+          <td>{{ employee.phone }}</td>
+          <td>
+            <span class="badge" [class]="getStatusClass(employee.status)">
+              {{ getEmployeeStatusText(employee.status) }}
+            </span>
+          </td>
+          <td>
+            <div class="dropdown">
+              <button class="btn-dropdown" (click)="toggleDropdown(employee.id, $event)">⋮</button>
+              <div class="dropdown-menu" [class.show]="activeDropdownId === employee.id">
+                <button (click)="loadEmployeeDetails(employee.id)">👁️ عرض التفاصيل</button>
+                <button (click)="openEditModal(employee)">✏️ تعديل</button>
+                <button (click)="openStatusModal(employee)">🔄 تغيير الحالة</button>
+                <button (click)="openTransferModal(employee)">📤 نقل</button>
+                <hr>
+                <button class="danger" (click)="openDeleteModal(employee)">🗑️ حذف</button>
+              </div>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="employees.length === 0">
+          <td colspan="10" class="no-data">
+            <span>📭</span>
+            <p>لا يوجد موظفين</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Pagination -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <div class="pagination-container" *ngIf="totalPages > 1">
+    <span class="pagination-info">
+      عرض {{ (currentPage - 1) * pageSize + 1 }} - 
+      {{ currentPage * pageSize > totalCount ? totalCount : currentPage * pageSize }} 
+      من {{ totalCount }}
+    </span>
+    <div class="pagination">
+      <button [disabled]="currentPage === 1" (click)="onPageChange(1)">«</button>
+      <button [disabled]="currentPage === 1" (click)="onPageChange(currentPage - 1)">‹</button>
+      <button *ngFor="let page of pages" [class.active]="page === currentPage" 
+              (click)="onPageChange(page)">{{ page }}</button>
+      <button [disabled]="currentPage === totalPages" (click)="onPageChange(currentPage + 1)">›</button>
+      <button [disabled]="currentPage === totalPages" (click)="onPageChange(totalPages)">»</button>
+    </div>
+    <select (change)="onPageSizeChange($event)">
+      <option value="10">10</option>
+      <option value="25">25</option>
+      <option value="50">50</option>
+      <option value="100">100</option>
+    </select>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Create/Edit Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showFormModal" (click)="closeModals()">
+  <div class="modal modal-xl" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ isEditMode ? '✏️ تعديل موظف' : '➕ إضافة موظف جديد' }}</h3>
+      <button class="btn-close" (click)="closeModals()">✕</button>
+    </div>
+    
+    <div class="modal-body">
+      <form [formGroup]="employeeForm">
+        
+        <!-- Personal Information -->
+        <div class="form-section">
+          <h4>📋 المعلومات الشخصية</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>الاسم بالعربي <span class="required">*</span></label>
+              <input type="text" formControlName="nameAr" placeholder="أدخل الاسم بالعربي"
+                     [class.error]="f['nameAr'].invalid && f['nameAr'].touched"/>
+              <span class="error-msg" *ngIf="f['nameAr'].errors?.['required'] && f['nameAr'].touched">
+                الاسم مطلوب
+              </span>
+            </div>
+
+            <div class="form-group">
+              <label>الاسم بالإنجليزي</label>
+              <input type="text" formControlName="nameEn" placeholder="Enter name in English"/>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>رقم الهوية الوطنية <span class="required">*</span></label>
+              <input type="text" formControlName="nationalId" placeholder="1234567890"
+                     (blur)="checkNationalId()"
+                     [class.error]="f['nationalId'].invalid && f['nationalId'].touched"/>
+              <span class="error-msg" *ngIf="f['nationalId'].errors?.['required'] && f['nationalId'].touched">
+                رقم الهوية مطلوب
+              </span>
+              <span class="error-msg" *ngIf="f['nationalId'].errors?.['notUnique']">
+                رقم الهوية مستخدم مسبقاً
+              </span>
+            </div>
+
+            <div class="form-group">
+              <label>تاريخ الميلاد <span class="required">*</span></label>
+              <input type="date" formControlName="dateOfBirth"
+                     [class.error]="f['dateOfBirth'].invalid && f['dateOfBirth'].touched"/>
+            </div>
+
+            <div class="form-group">
+              <label>الجنس <span class="required">*</span></label>
+              <select formControlName="gender">
+                <option [value]="Gender.Male">ذكر</option>
+                <option [value]="Gender.Female">أنثى</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>الحالة الاجتماعية <span class="required">*</span></label>
+              <select formControlName="maritalStatus">
+                <option [value]="MaritalStatus.Single">أعزب</option>
+                <option [value]="MaritalStatus.Married">متزوج</option>
+                <option [value]="MaritalStatus.Divorced">مطلق</option>
+                <option [value]="MaritalStatus.Widowed">أرمل</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>الجنسية <span class="required">*</span></label>
+              <select formControlName="nationality">
+                <option *ngFor="let nat of nationalities" [value]="nat">{{ nat }}</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>رقم الهاتف <span class="required">*</span></label>
+              <input type="tel" formControlName="phone" placeholder="05xxxxxxxx"
+                     [class.error]="f['phone'].invalid && f['phone'].touched"/>
+            </div>
+
+            <div class="form-group">
+              <label>المدينة <span class="required">*</span></label>
+              <select formControlName="city">
+                <option *ngFor="let city of cities" [value]="city">{{ city }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>العنوان <span class="required">*</span></label>
+            <input type="text" formControlName="address" placeholder="أدخل العنوان الكامل"
+                   [class.error]="f['address'].invalid && f['address'].touched"/>
+          </div>
+        </div>
+
+        <!-- Employment Information -->
+        <div class="form-section">
+          <h4>💼 معلومات التوظيف</h4>
+          <div class="form-row">
+            <div class="form-group" *ngIf="!isEditMode">
+              <label>تاريخ التعيين <span class="required">*</span></label>
+              <input type="date" formControlName="hireDate"
+                     [class.error]="f['hireDate'].invalid && f['hireDate'].touched"/>
+            </div>
+
+            <div class="form-group">
+              <label>الفرع</label>
+              <select formControlName="branchId">
+                <option value="">اختر الفرع</option>
+                <option *ngFor="let branch of branches" [value]="branch.id">{{ branch.name }}</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>الوحدة التنظيمية</label>
+              <select formControlName="organizationUnitId">
+                <option value="">اختر الوحدة التنظيمية</option>
+                <option *ngFor="let unit of organizationUnits" [value]="unit.id">{{ unit.name }}</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>المسمى الوظيفي <span class="required">*</span></label>
+              <select formControlName="jobTitleId"
+                      [class.error]="f['jobTitleId'].invalid && f['jobTitleId'].touched">
+                <option value="">اختر المسمى الوظيفي</option>
+                <option *ngFor="let job of jobTitles" [value]="job.id">{{ job.name }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>المدير المباشر</label>
+              <select formControlName="directManagerId">
+                <option value="">اختر المدير المباشر</option>
+                <option *ngFor="let manager of managers" [value]="manager.id">
+                  {{ manager.displayName }}
+                </option>
+                <option value="rashad">ddd</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>نوع التوظيف <span class="required">*</span></label>
+              <select formControlName="employmentType">
+                <option [value]="EmploymentType.FullTime">دوام كامل</option>
+                <option [value]="EmploymentType.PartTime">دوام جزئي</option>
+                <option [value]="EmploymentType.Temporary">مؤقت</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>الحالة <span class="required">*</span></label>
+              <select formControlName="status">
+                <option [value]="EmployeeStatus.Active">نشط</option>
+                <option [value]="EmployeeStatus.Suspended">موقوف</option>
+                <option [value]="EmployeeStatus.Terminated">منتهي</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment Information -->
+        <div class="form-section">
+          <h4>💰 معلومات الدفع</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>طريقة الدفع <span class="required">*</span></label>
+              <select formControlName="paymentMethod">
+                <option [value]="PaymentMethod.BankTransfer">تحويل بنكي</option>
+                <option [value]="PaymentMethod.Cash">نقدي</option>
+                <option [value]="PaymentMethod.Cheque">شيك</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>اسم البنك</label>
+              <input type="text" formControlName="bankName" placeholder="مثال: البنك الأهلي"/>
+            </div>
+
+            <div class="form-group">
+              <label>رقم IBAN</label>
+              <input type="text" formControlName="iban" placeholder="SA00 0000 0000 0000 0000 0000"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- Additional Information -->
+        <div class="form-section">
+          <h4>📝 معلومات إضافية</h4>
+          <div class="form-group">
+            <label>ملاحظات</label>
+            <textarea formControlName="notes" rows="3" 
+                      placeholder="أدخل أي ملاحظات إضافية..."></textarea>
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-cancel" (click)="closeModals()">إلغاء</button>
+      <button class="btn btn-save" (click)="saveEmployee()" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'جاري الحفظ...' : (isEditMode ? 'حفظ التعديلات' : 'إضافة الموظف') }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Delete Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeModals()">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header danger">
+      <h3>⚠️ تأكيد الحذف</h3>
+      <button class="btn-close" (click)="closeModals()">✕</button>
+    </div>
+    <div class="modal-body center">
+      <span class="delete-icon">🗑️</span>
+      <h4>هل أنت متأكد من حذف هذا الموظف؟</h4>
+      <p><strong>{{ employeeToDelete?.nameAr }}</strong></p>
+      <p><code>{{ employeeToDelete?.employeeNumber }}</code></p>
+      <small>هذا الإجراء لا يمكن التراجع عنه</small>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" (click)="closeModals()">إلغاء</button>
+      <button class="btn btn-danger" (click)="deleteEmployee()" [disabled]="isDeleting">
+        {{ isDeleting ? 'جاري الحذف...' : 'نعم، احذف' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Status Change Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showStatusModal" (click)="closeModals()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>🔄 تغيير حالة الموظف</h3>
+      <button class="btn-close" (click)="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="employee-info-box">
+        <strong>{{ employeeToChangeStatus?.nameAr }}</strong>
+        <span>{{ employeeToChangeStatus?.employeeNumber }}</span>
+      </div>
+
+      <form [formGroup]="statusForm">
+        <div class="form-group">
+          <label>الحالة الجديدة <span class="required">*</span></label>
+          <select formControlName="status">
+            <option [value]="EmployeeStatus.Active">نشط</option>
+            <option [value]="EmployeeStatus.Suspended">موقوف</option>
+            <option [value]="EmployeeStatus.Terminated">منتهي</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>تاريخ السريان</label>
+          <input type="date" formControlName="effectiveDate"/>
+        </div>
+
+        <div class="form-group">
+          <label>السبب</label>
+          <textarea formControlName="reason" rows="3" 
+                    placeholder="أدخل سبب التغيير..."></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" (click)="closeModals()">إلغاء</button>
+      <button class="btn btn-save" (click)="changeStatus()" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'جاري الحفظ...' : 'تغيير الحالة' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Transfer Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showTransferModal" (click)="closeModals()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>📤 نقل موظف</h3>
+      <button class="btn-close" (click)="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="employee-info-box">
+        <strong>{{ employeeToTransfer?.nameAr }}</strong>
+        <span>{{ employeeToTransfer?.employeeNumber }}</span>
+      </div>
+
+      <form [formGroup]="transferForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label>الوحدة التنظيمية الجديدة <span class="required">*</span></label>
+            <select formControlName="newOrganizationUnitId"
+                    [class.error]="tf['newOrganizationUnitId'].invalid && tf['newOrganizationUnitId'].touched">
+              <option value="">اختر الوحدة التنظيمية</option>
+              <option *ngFor="let unit of organizationUnits" [value]="unit.id">{{ unit.name }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>الفرع الجديد</label>
+           <select formControlName="branchId">
+  <option [ngValue]="null">اختر الفرع</option>
+  <option *ngFor="let branch of branches" [ngValue]="branch.id">
+    {{ branch.name }}
+  </option>
+</select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>المدير المباشر الجديد</label>
+            <select formControlName="newDirectManagerId">
+              <option value="">اختر المدير المباشر</option>
+              <option *ngFor="let manager of managers" [value]="manager.id">
+                {{ manager.displayName }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>تاريخ السريان <span class="required">*</span></label>
+            <input type="date" formControlName="effectiveDate"
+                   [class.error]="tf['effectiveDate'].invalid && tf['effectiveDate'].touched"/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>السبب</label>
+          <textarea formControlName="reason" rows="3" 
+                    placeholder="أدخل سبب النقل..."></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" (click)="closeModals()">إلغاء</button>
+      <button class="btn btn-save" (click)="transferEmployee()" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'جاري النقل...' : 'نقل الموظف' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Details Modal -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showDetailsModal" (click)="closeModals()">
+  <div class="modal modal-xl" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>👤 تفاصيل الموظف</h3>
+      <button class="btn-close" (click)="closeModals()">✕</button>
+    </div>
+    <div class="modal-body" *ngIf="selectedEmployee">
+      
+      <!-- Employee Header -->
+      <div class="employee-header">
+        <div class="employee-photo-large">
+          <img *ngIf="selectedEmployee.photoPath" [src]="selectedEmployee.photoPath" [alt]="selectedEmployee.nameAr"/>
+          <div *ngIf="!selectedEmployee.photoPath" class="photo-placeholder-large">
+            {{ selectedEmployee.nameAr.charAt(0) }}
+          </div>
+        </div>
+        <div class="employee-header-info">
+          <h2>{{ selectedEmployee.nameAr }}</h2>
+          <p *ngIf="selectedEmployee.nameEn">{{ selectedEmployee.nameEn }}</p>
+          <div class="header-badges">
+            <span class="badge-code">{{ selectedEmployee.employeeNumber }}</span>
+            <span class="badge" [class]="getStatusClass(selectedEmployee.status)">
+              {{ getEmployeeStatusText(selectedEmployee.status) }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Details Grid -->
+      <div class="details-grid">
+        
+        <!-- Personal Information -->
+        <div class="details-section">
+          <h4>📋 المعلومات الشخصية</h4>
+          <div class="detail-item">
+            <span class="label">رقم الهوية:</span>
+            <span class="value">{{ selectedEmployee.nationalId }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">تاريخ الميلاد:</span>
+            <span class="value">{{ selectedEmployee.dateOfBirth | date:'yyyy/MM/dd' }} ({{ selectedEmployee.age }} سنة)</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">الجنس:</span>
+            <span class="value">{{ selectedEmployee.genderText }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">الحالة الاجتماعية:</span>
+            <span class="value">{{ selectedEmployee.maritalStatusText }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">الجنسية:</span>
+            <span class="value">{{ selectedEmployee.nationality }}</span>
+          </div>
+        </div>
+
+        <!-- Contact Information -->
+        <div class="details-section">
+          <h4>📞 معلومات الاتصال</h4>
+          <div class="detail-item">
+            <span class="label">الهاتف:</span>
+            <span class="value">{{ selectedEmployee.phone }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">المدينة:</span>
+            <span class="value">{{ selectedEmployee.city }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">العنوان:</span>
+            <span class="value">{{ selectedEmployee.address }}</span>
+          </div>
+        </div>
+
+        <!-- Employment Information -->
+        <div class="details-section">
+          <h4>💼 معلومات التوظيف</h4>
+          <div class="detail-item">
+            <span class="label">تاريخ التعيين:</span>
+            <span class="value">{{ selectedEmployee.hireDate | date:'yyyy/MM/dd' }} ({{ selectedEmployee.yearsOfService }} سنوات)</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">الفرع:</span>
+            <span class="value">{{ selectedEmployee.branchName || '-' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">الوحدة التنظيمية:</span>
+            <span class="value">{{ selectedEmployee.organizationUnitName || '-' }}</span>
+          </div>
+          <div class="detail-item" *ngIf="selectedEmployee.organizationUnitPath">
+            <span class="label">المسار التنظيمي:</span>
+            <span class="value">{{ selectedEmployee.organizationUnitPath }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">المسمى الوظيفي:</span>
+            <span class="value">{{ selectedEmployee.jobTitleName }}</span>
+          </div>
+          <div class="detail-item" *ngIf="selectedEmployee.directManagerName">
+            <span class="label">المدير المباشر:</span>
+            <span class="value">{{ selectedEmployee.directManagerName }} ({{ selectedEmployee.directManagerEmployeeNumber }})</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">نوع التوظيف:</span>
+            <span class="value">{{ selectedEmployee.employmentTypeText }}</span>
+          </div>
+        </div>
+
+        <!-- Payment Information -->
+        <div class="details-section">
+          <h4>💰 معلومات الدفع</h4>
+          <div class="detail-item">
+            <span class="label">طريقة الدفع:</span>
+            <span class="value">{{ selectedEmployee.paymentMethodText }}</span>
+          </div>
+          <div class="detail-item" *ngIf="selectedEmployee.bankName">
+            <span class="label">اسم البنك:</span>
+            <span class="value">{{ selectedEmployee.bankName }}</span>
+          </div>
+          <div class="detail-item" *ngIf="selectedEmployee.iban">
+            <span class="label">رقم IBAN:</span>
+            <span class="value">{{ selectedEmployee.iban }}</span>
+          </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="details-section">
+          <h4>📊 الإحصائيات</h4>
+          <div class="stats-mini">
+            <div class="stat-mini-item">
+              <span class="number">{{ selectedEmployee.contractsCount }}</span>
+              <span class="text">عقود</span>
+            </div>
+            <div class="stat-mini-item">
+              <span class="number">{{ selectedEmployee.activeContractsCount }}</span>
+              <span class="text">عقود نشطة</span>
+            </div>
+            <div class="stat-mini-item">
+              <span class="number">{{ selectedEmployee.documentsCount }}</span>
+              <span class="text">مستندات</span>
+            </div>
+            <div class="stat-mini-item">
+              <span class="number">{{ selectedEmployee.subordinatesCount }}</span>
+              <span class="text">مرؤوسين</span>
+            </div>
+          </div>
+          <div class="health-cert" *ngIf="selectedEmployee.hasActiveHealthCertificate">
+            <span class="cert-icon">✅</span>
+            <span>شهادة صحية سارية حتى {{ selectedEmployee.healthCertificateExpiryDate | date:'yyyy/MM/dd' }}</span>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="details-section full-width" *ngIf="selectedEmployee.notes">
+          <h4>📝 ملاحظات</h4>
+          <p class="notes">{{ selectedEmployee.notes }}</p>
+        </div>
+
+        <!-- Timestamps -->
+        <div class="details-section full-width">
+          <h4>🕐 التواريخ</h4>
+          <div class="detail-item">
+            <span class="label">تاريخ الإنشاء:</span>
+            <span class="value">{{ selectedEmployee.createdAt | date:'yyyy/MM/dd HH:mm' }}</span>
+          </div>
+          <div class="detail-item" *ngIf="selectedEmployee.updatedAt">
+            <span class="label">آخر تحديث:</span>
+            <span class="value">{{ selectedEmployee.updatedAt | date:'yyyy/MM/dd HH:mm' }}</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" (click)="closeModals()">إغلاق</button>
+    <button class="btn btn-save" (click)="editFromDetails()">
+  ✏️ تعديل
+</button>
+    </div>
+  </div>
+</div>

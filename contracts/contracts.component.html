@@ -1,0 +1,776 @@
+<div class="contracts-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-icon">
+        <i class="fas fa-file-contract"></i>
+      </div>
+      <div class="header-text">
+        <h2>إدارة العقود</h2>
+        <p>عرض وإدارة جميع عقود الموظفين</p>
+      </div>
+    </div>
+    <button class="btn btn-add" (click)="openCreateModal()">
+      <i class="fas fa-plus-circle"></i>
+      <span>إضافة عقد جديد</span>
+    </button>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-row">
+    <div class="stat-card stat-total">
+      <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+      <div class="stat-info">
+        <span class="stat-number">{{ totalCount }}</span>
+        <span class="stat-label">إجمالي العقود</span>
+      </div>
+    </div>
+    <div class="stat-card stat-active">
+      <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+      <div class="stat-info">
+        <span class="stat-number">{{ getActiveContractsCount() }}</span>
+        <span class="stat-label">عقود سارية</span>
+      </div>
+    </div>
+    <div class="stat-card stat-expiring">
+      <div class="stat-icon"><i class="fas fa-clock"></i></div>
+      <div class="stat-info">
+        <span class="stat-number">{{ getExpiringContractsCount() }}</span>
+        <span class="stat-label">تنتهي قريباً</span>
+      </div>
+    </div>
+    <div class="stat-card stat-expired">
+      <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+      <div class="stat-info">
+        <span class="stat-number">{{ getExpiredContractsCount() }}</span>
+        <span class="stat-label">منتهية</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-card">
+    <div class="filters-header">
+      <i class="fas fa-filter"></i>
+      <span>تصفية وبحث</span>
+    </div>
+    <div class="filters-body">
+      <div class="filter-group">
+        <label>بحث</label>
+        <div class="search-input">
+          <i class="fas fa-search"></i>
+          <input 
+            type="text" 
+            placeholder="بحث بالاسم أو رقم العقد..."
+            [(ngModel)]="filter.searchTerm"
+            (keyup.enter)="loadContracts()">
+        </div>
+      </div>
+      
+      <div class="filter-group">
+        <label>الحالة</label>
+        <select [(ngModel)]="filter.status" (change)="loadContracts()">
+          <option [ngValue]="undefined">كل الحالات</option>
+          <option [ngValue]="ContractStatus.Active">ساري</option>
+          <option [ngValue]="ContractStatus.Expired">منتهي</option>
+          <option [ngValue]="ContractStatus.Cancelled">ملغي</option>
+        </select>
+      </div>
+      
+      <div class="filter-group">
+        <label>نوع العقد</label>
+        <select [(ngModel)]="filter.contractType" (change)="loadContracts()">
+          <option [ngValue]="undefined">كل الأنواع</option>
+          <option [ngValue]="ContractType.Fixed">محدد المدة</option>
+          <option [ngValue]="ContractType.Permanent">غير محدد المدة</option>
+          <option [ngValue]="ContractType.Probation">فترة تجربة</option>
+        </select>
+      </div>
+      
+      <div class="filter-actions">
+        <button class="btn-filter" (click)="loadContracts()">
+          <i class="fas fa-search"></i> بحث
+        </button>
+        <button class="btn-reset" (click)="resetFilters()">
+          <i class="fas fa-redo"></i> إعادة تعيين
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-overlay" *ngIf="loading">
+    <div class="loading-spinner">
+      <div class="spinner"></div>
+      <p>جاري تحميل البيانات...</p>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="table-card" *ngIf="!loading">
+    <div class="table-header">
+      <h3><i class="fas fa-list"></i> قائمة العقود</h3>
+      <span class="records-count">{{ totalCount }} عقد</span>
+    </div>
+    
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th><i class="fas fa-hashtag"></i> رقم العقد</th>
+            <th><i class="fas fa-user"></i> الموظف</th>
+            <th><i class="fas fa-file"></i> النوع</th>
+            <th><i class="fas fa-calendar-plus"></i> تاريخ البداية</th>
+            <th><i class="fas fa-calendar-minus"></i> تاريخ النهاية</th>
+            <th><i class="fas fa-money-bill"></i> الراتب</th>
+            <th><i class="fas fa-info-circle"></i> الحالة</th>
+            <th><i class="fas fa-hourglass-half"></i> المتبقي</th>
+            <th><i class="fas fa-cogs"></i> الإجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let contract of contracts; let i = index" 
+              class="table-row"
+              [style.animation-delay]="i * 0.05 + 's'">
+            <td>
+              <span class="contract-number">{{ contract.contractNumber }}</span>
+            </td>
+            <td>
+              <div class="employee-cell">
+                <div class="employee-avatar">
+                  {{ getInitials(contract.employeeName) }}
+                </div>
+                <div class="employee-details">
+                  <span class="name">{{ contract.employeeName }}</span>
+                  <span class="number">{{ contract.employeeNumber }}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="type-badge" [attr.data-type]="contract.contractType">
+                {{ contract.contractTypeText }}
+              </span>
+            </td>
+            <td>
+              <span class="date-cell">
+                <i class="fas fa-calendar"></i>
+                {{ contract.startDate | date: 'dd/MM/yyyy' }}
+              </span>
+            </td>
+            <td>
+              <span class="date-cell" *ngIf="contract.endDate">
+                <i class="fas fa-calendar"></i>
+                {{ contract.endDate | date: 'dd/MM/yyyy' }}
+              </span>
+              <span class="no-date" *ngIf="!contract.endDate">غير محدد</span>
+            </td>
+            <td>
+              <span class="salary-cell">
+                {{ contract.totalSalary | number: '1.0-0' }}
+                <small>ريال</small>
+              </span>
+            </td>
+            <td>
+              <span class="status-badge" [attr.data-status]="contract.status">
+                <i [class]="getStatusIcon(contract.status)"></i>
+                {{ contract.statusText }}
+              </span>
+            </td>
+            <td>
+              <span *ngIf="contract.daysRemaining !== null && contract.daysRemaining !== undefined" 
+                    class="days-badge"
+                    [attr.data-days]="getDaysCategory(contract.daysRemaining)">
+                {{ contract.daysRemaining }} يوم
+              </span>
+              <span *ngIf="contract.daysRemaining === null || contract.daysRemaining === undefined" 
+                    class="no-days">-</span>
+            </td>
+            <td>
+              <div class="actions-group">
+                <button class="action-btn view" (click)="viewContract(contract.id)" title="عرض التفاصيل">
+                  <i class="fas fa-eye"></i>
+                </button>
+                <button class="action-btn edit" (click)="editContract(contract.id)" title="تعديل">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="action-btn delete" (click)="confirmDelete(contract)" title="حذف">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="contracts.length === 0">
+        <div class="empty-icon">
+          <i class="fas fa-file-contract"></i>
+        </div>
+        <h4>لا توجد عقود</h4>
+        <p>لم يتم العثور على أي عقود مطابقة للبحث</p>
+        <button class="btn btn-add" (click)="openCreateModal()">
+          <i class="fas fa-plus"></i> إضافة عقد جديد
+        </button>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="table-footer" *ngIf="totalCount > 0">
+      <div class="pagination">
+        <button class="page-btn" 
+                [disabled]="filter.page === 1" 
+                (click)="changePage(1)">
+          <i class="fas fa-angle-double-right"></i>
+        </button>
+        <button class="page-btn" 
+                [disabled]="filter.page === 1" 
+                (click)="changePage(filter.page! - 1)">
+          <i class="fas fa-angle-right"></i>
+        </button>
+        
+        <div class="page-numbers">
+          <button *ngFor="let page of getPages()" 
+                  class="page-num" 
+                  [class.active]="page === filter.page"
+                  (click)="changePage(page)">
+            {{ page }}
+          </button>
+        </div>
+        
+        <button class="page-btn" 
+                [disabled]="filter.page === totalPages" 
+                (click)="changePage(filter.page! + 1)">
+          <i class="fas fa-angle-left"></i>
+        </button>
+        <button class="page-btn" 
+                [disabled]="filter.page === totalPages" 
+                (click)="changePage(totalPages)">
+          <i class="fas fa-angle-double-left"></i>
+        </button>
+      </div>
+      
+      <div class="pagination-info">
+        عرض <strong>{{ getStartRecord() }}</strong> - <strong>{{ getEndRecord() }}</strong> 
+        من <strong>{{ totalCount }}</strong> عقد
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== POPUP: إضافة/تعديل عقد ==================== -->
+<div class="popup-overlay" [class.active]="showModal" (click)="closeModal()">
+  <div class="popup-container popup-lg" [class.active]="showModal" (click)="$event.stopPropagation()">
+    <!-- Popup Header -->
+    <div class="popup-header" [class.edit-mode]="isEditMode">
+      <div class="popup-title">
+        <div class="title-icon">
+          <i [class]="isEditMode ? 'fas fa-edit' : 'fas fa-plus-circle'"></i>
+        </div>
+        <div class="title-text">
+          <h3>{{ isEditMode ? 'تعديل العقد' : 'إضافة عقد جديد' }}</h3>
+          <p>{{ isEditMode ? 'تعديل بيانات العقد المحدد' : 'إدخال بيانات العقد الجديد' }}</p>
+        </div>
+      </div>
+      <button class="popup-close" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Popup Body -->
+    <div class="popup-body">
+      <form class="contract-form">
+        <!-- Section: معلومات العقد الأساسية -->
+        <div class="form-section">
+          <div class="section-header">
+            <i class="fas fa-file-contract"></i>
+            <span>معلومات العقد الأساسية</span>
+          </div>
+          <div class="section-body">
+            <div class="form-row">
+              <div class="form-group" [class.has-error]="errors['employeeId']">
+                <label>
+                  <i class="fas fa-user"></i>
+                  الموظف
+                  <span class="required">*</span>
+                </label>
+                <div class="select-wrapper">
+                  <select [(ngModel)]="contractForm.employeeId" 
+                          name="employeeId"
+                          [disabled]="isEditMode">
+                    <option [ngValue]="0" disabled>-- اختر الموظف --</option>
+                    <option *ngFor="let emp of employees" [ngValue]="emp.id">
+                      {{ emp.fullName }} ({{ emp.employeeNumber }})
+                    </option>
+                  </select>
+                  <i class="fas fa-chevron-down"></i>
+                </div>
+                <span class="error-message" *ngIf="errors['employeeId']">
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ errors['employeeId'] }}
+                </span>
+              </div>
+
+              <div class="form-group">
+                <label>
+                  <i class="fas fa-file-signature"></i>
+                  نوع العقد
+                  <span class="required">*</span>
+                </label>
+                <div class="select-wrapper">
+                  <select [(ngModel)]="contractForm.contractType" name="contractType">
+                    <option [ngValue]="ContractType.Fixed">محدد المدة</option>
+                    <option [ngValue]="ContractType.Permanent">غير محدد المدة</option>
+                    <option [ngValue]="ContractType.Probation">فترة تجربة</option>
+                  </select>
+                  <i class="fas fa-chevron-down"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group" [class.has-error]="errors['startDate']">
+                <label>
+                  <i class="fas fa-calendar-plus"></i>
+                  تاريخ البداية
+                  <span class="required">*</span>
+                </label>
+                <input type="date" 
+                       [(ngModel)]="contractForm.startDate" 
+                       name="startDate">
+                <span class="error-message" *ngIf="errors['startDate']">
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ errors['startDate'] }}
+                </span>
+              </div>
+
+              <div class="form-group" [class.has-error]="errors['endDate']">
+                <label>
+                  <i class="fas fa-calendar-minus"></i>
+                  تاريخ النهاية
+                  <span class="required" *ngIf="contractForm.contractType === ContractType.Fixed">*</span>
+                </label>
+                <input type="date" 
+                       [(ngModel)]="contractForm.endDate" 
+                       name="endDate">
+                <span class="error-message" *ngIf="errors['endDate']">
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ errors['endDate'] }}
+                </span>
+              </div>
+
+              <div class="form-group" *ngIf="contractForm.contractType === ContractType.Probation">
+                <label>
+                  <i class="fas fa-hourglass-half"></i>
+                  فترة التجربة (بالأشهر)
+                </label>
+                <input type="number" 
+                       [(ngModel)]="contractForm.probationMonths" 
+                       name="probationMonths"
+                       min="1" max="6"
+                       placeholder="3">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: تفاصيل الراتب -->
+        <div class="form-section">
+          <div class="section-header">
+            <i class="fas fa-money-bill-wave"></i>
+            <span>تفاصيل الراتب</span>
+          </div>
+          <div class="section-body">
+            <div class="form-row salary-row">
+              <div class="form-group" [class.has-error]="errors['basicSalary']">
+                <label>
+                  <i class="fas fa-coins"></i>
+                  الراتب الأساسي
+                  <span class="required">*</span>
+                </label>
+                <div class="input-with-unit">
+                  <input type="number" 
+                         [(ngModel)]="contractForm.basicSalary" 
+                         name="basicSalary"
+                         min="0" step="100"
+                         placeholder="0">
+                  <span class="unit">ريال</span>
+                </div>
+                <span class="error-message" *ngIf="errors['basicSalary']">
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ errors['basicSalary'] }}
+                </span>
+              </div>
+
+              <div class="form-group">
+                <label>
+                  <i class="fas fa-home"></i>
+                  بدل السكن
+                </label>
+                <div class="input-with-unit">
+                  <input type="number" 
+                         [(ngModel)]="contractForm.housingAllowance" 
+                         name="housingAllowance"
+                         min="0" step="100"
+                         placeholder="0">
+                  <span class="unit">ريال</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>
+                  <i class="fas fa-car"></i>
+                  بدل النقل
+                </label>
+                <div class="input-with-unit">
+                  <input type="number" 
+                         [(ngModel)]="contractForm.transportAllowance" 
+                         name="transportAllowance"
+                         min="0" step="100"
+                         placeholder="0">
+                  <span class="unit">ريال</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>
+                  <i class="fas fa-plus-circle"></i>
+                  بدلات أخرى
+                </label>
+                <div class="input-with-unit">
+                  <input type="number" 
+                         [(ngModel)]="contractForm.otherAllowances" 
+                         name="otherAllowances"
+                         min="0" step="100"
+                         placeholder="0">
+                  <span class="unit">ريال</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Total Salary Card -->
+            <div class="total-salary-card">
+              <div class="total-label">
+                <i class="fas fa-calculator"></i>
+                إجمالي الراتب الشهري
+              </div>
+              <div class="total-amount">
+                {{ calculateTotalSalary() | number: '1.0-0' }}
+                <span class="currency">ريال</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: حالة العقد (للتعديل فقط) -->
+        <div class="form-section" *ngIf="isEditMode">
+          <div class="section-header">
+            <i class="fas fa-info-circle"></i>
+            <span>حالة العقد</span>
+          </div>
+          <div class="section-body">
+            <div class="status-selector">
+              <label class="status-option" 
+                     *ngFor="let status of [ContractStatus.Active, ContractStatus.Expired, ContractStatus.Cancelled]"
+                     [class.selected]="contractForm.status === status"
+                     [attr.data-status]="status">
+                <input type="radio" 
+                       [(ngModel)]="contractForm.status" 
+                       name="status"
+                       [value]="status">
+                <i [class]="getStatusIcon(status)"></i>
+                <span>{{ getStatusText(status) }}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: الشروط والأحكام -->
+        <div class="form-section">
+          <div class="section-header">
+            <i class="fas fa-clipboard-list"></i>
+            <span>الشروط والأحكام</span>
+          </div>
+          <div class="section-body">
+            <div class="form-group full-width">
+              <textarea [(ngModel)]="contractForm.termsAndConditions" 
+                        name="termsAndConditions"
+                        rows="4"
+                        placeholder="أدخل شروط وأحكام العقد هنا..."></textarea>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Popup Footer -->
+    <div class="popup-footer">
+      <button type="button" class="btn-cancel" (click)="closeModal()" [disabled]="saving">
+        <i class="fas fa-times"></i>
+        إلغاء
+      </button>
+      <button type="button" class="btn-save" (click)="saveContract()" [disabled]="saving">
+        <span *ngIf="!saving">
+          <i [class]="isEditMode ? 'fas fa-save' : 'fas fa-plus-circle'"></i>
+          {{ isEditMode ? 'حفظ التعديلات' : 'إضافة العقد' }}
+        </span>
+        <span *ngIf="saving" class="saving-state">
+          <i class="fas fa-spinner fa-spin"></i>
+          جاري الحفظ...
+        </span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== POPUP: عرض تفاصيل العقد ==================== -->
+<div class="popup-overlay" [class.active]="showViewModal" (click)="closeViewModal()">
+  <div class="popup-container popup-lg popup-view" [class.active]="showViewModal" (click)="$event.stopPropagation()">
+    <!-- Popup Header -->
+    <div class="popup-header view-header">
+      <div class="popup-title">
+        <div class="title-icon">
+          <i class="fas fa-file-contract"></i>
+        </div>
+        <div class="title-text">
+          <h3>تفاصيل العقد</h3>
+          <p *ngIf="selectedContract">{{ selectedContract.contractNumber }}</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-edit" (click)="closeViewModal(); editContract(selectedContract!.id)" *ngIf="selectedContract">
+          <i class="fas fa-edit"></i>
+          تعديل
+        </button>
+        <button class="popup-close" (click)="closeViewModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Popup Body -->
+    <div class="popup-body" *ngIf="selectedContract">
+      <!-- Contract Status Banner -->
+      <div class="status-banner" [attr.data-status]="selectedContract.status">
+        <i [class]="getStatusIcon(selectedContract.status)"></i>
+        <span>{{ selectedContract.statusText }}</span>
+      </div>
+
+      <div class="details-grid">
+        <!-- Contract Info Card -->
+        <div class="detail-card">
+          <div class="card-header">
+            <i class="fas fa-file-alt"></i>
+            <span>معلومات العقد</span>
+          </div>
+          <div class="card-body">
+            <div class="detail-row">
+              <span class="detail-label">رقم العقد</span>
+              <span class="detail-value highlight">{{ selectedContract.contractNumber }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">نوع العقد</span>
+              <span class="detail-value">
+                <span class="type-badge" [attr.data-type]="selectedContract.contractType">
+                  {{ selectedContract.contractTypeText }}
+                </span>
+              </span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">تاريخ الإنشاء</span>
+              <span class="detail-value">{{ selectedContract.createdAt | date: 'dd/MM/yyyy - hh:mm a' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Employee Info Card -->
+        <div class="detail-card">
+          <div class="card-header">
+            <i class="fas fa-user"></i>
+            <span>معلومات الموظف</span>
+          </div>
+          <div class="card-body">
+            <div class="employee-profile">
+              <div class="profile-avatar large">
+                {{ getInitials(selectedContract.employeeName) }}
+              </div>
+              <div class="profile-info">
+                <h4>{{ selectedContract.employeeName }}</h4>
+                <p>{{ selectedContract.employeeNumber }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Duration Card -->
+        <div class="detail-card">
+          <div class="card-header">
+            <i class="fas fa-calendar-alt"></i>
+            <span>مدة العقد</span>
+          </div>
+          <div class="card-body">
+            <div class="duration-timeline">
+              <div class="timeline-point start">
+                <i class="fas fa-play-circle"></i>
+                <div class="point-info">
+                  <span class="point-label">تاريخ البداية</span>
+                  <span class="point-value">{{ selectedContract.startDate | date: 'dd/MM/yyyy' }}</span>
+                </div>
+              </div>
+              <div class="timeline-line"></div>
+              <div class="timeline-point end">
+                <i class="fas fa-stop-circle"></i>
+                <div class="point-info">
+                  <span class="point-label">تاريخ النهاية</span>
+                  <span class="point-value">
+                    {{ selectedContract.endDate ? (selectedContract.endDate | date: 'dd/MM/yyyy') : 'غير محدد' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="probation-info" *ngIf="selectedContract.probationMonths">
+              <i class="fas fa-hourglass-half"></i>
+              <span>فترة التجربة: {{ selectedContract.probationMonths }} أشهر</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Salary Card -->
+        <div class="detail-card salary-card">
+          <div class="card-header">
+            <i class="fas fa-money-bill-wave"></i>
+            <span>تفاصيل الراتب</span>
+          </div>
+          <div class="card-body">
+            <div class="salary-breakdown">
+              <div class="salary-row">
+                <span class="salary-label">
+                  <i class="fas fa-coins"></i>
+                  الراتب الأساسي
+                </span>
+                <span class="salary-value">{{ selectedContract.basicSalary | number: '1.0-0' }} ريال</span>
+              </div>
+              <div class="salary-row">
+                <span class="salary-label">
+                  <i class="fas fa-home"></i>
+                  بدل السكن
+                </span>
+                <span class="salary-value">{{ selectedContract.housingAllowance | number: '1.0-0' }} ريال</span>
+              </div>
+              <div class="salary-row">
+                <span class="salary-label">
+                  <i class="fas fa-car"></i>
+                  بدل النقل
+                </span>
+                <span class="salary-value">{{ selectedContract.transportAllowance | number: '1.0-0' }} ريال</span>
+              </div>
+              <div class="salary-row">
+                <span class="salary-label">
+                  <i class="fas fa-plus-circle"></i>
+                  بدلات أخرى
+                </span>
+                <span class="salary-value">{{ selectedContract.otherAllowances | number: '1.0-0' }} ريال</span>
+              </div>
+              <div class="salary-row total">
+                <span class="salary-label">
+                  <i class="fas fa-calculator"></i>
+                  الإجمالي
+                </span>
+                <span class="salary-value">{{ selectedContract.totalSalary | number: '1.0-0' }} ريال</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Terms Card -->
+      <div class="detail-card full-width" *ngIf="selectedContract.termsAndConditions">
+        <div class="card-header">
+          <i class="fas fa-clipboard-list"></i>
+          <span>الشروط والأحكام</span>
+        </div>
+        <div class="card-body">
+          <div class="terms-content">
+            {{ selectedContract.termsAndConditions }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Popup Footer -->
+    <div class="popup-footer">
+      <button type="button" class="btn-cancel" (click)="closeViewModal()">
+        <i class="fas fa-times"></i>
+        إغلاق
+      </button>
+      <button type="button" class="btn-print" (click)="printContract()" *ngIf="selectedContract">
+        <i class="fas fa-print"></i>
+        طباعة
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== POPUP: تأكيد الحذف ==================== -->
+<div class="popup-overlay" [class.active]="showDeleteModal" (click)="closeDeleteModal()">
+  <div class="popup-container popup-sm popup-delete" [class.active]="showDeleteModal" (click)="$event.stopPropagation()">
+    <!-- Delete Icon Animation -->
+    <div class="delete-icon-wrapper">
+      <div class="delete-icon">
+        <i class="fas fa-trash-alt"></i>
+      </div>
+      <div class="delete-ripple"></div>
+    </div>
+
+    <!-- Popup Body -->
+    <div class="popup-body delete-body">
+      <h3>تأكيد الحذف</h3>
+      <p>هل أنت متأكد من حذف هذا العقد؟</p>
+      
+      <div class="delete-contract-info" *ngIf="contractToDelete">
+        <div class="info-row">
+          <i class="fas fa-hashtag"></i>
+          <span>{{ contractToDelete.contractNumber }}</span>
+        </div>
+        <div class="info-row">
+          <i class="fas fa-user"></i>
+          <span>{{ contractToDelete.employeeName }}</span>
+        </div>
+      </div>
+
+      <div class="delete-warning">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span>هذا الإجراء لا يمكن التراجع عنه!</span>
+      </div>
+    </div>
+
+    <!-- Popup Footer -->
+    <div class="popup-footer delete-footer">
+      <button type="button" class="btn-cancel" (click)="closeDeleteModal()" [disabled]="saving">
+        <i class="fas fa-times"></i>
+        إلغاء
+      </button>
+      <button type="button" class="btn-delete" (click)="deleteContract()" [disabled]="saving">
+        <span *ngIf="!saving">
+          <i class="fas fa-trash-alt"></i>
+          نعم، احذف
+        </span>
+        <span *ngIf="saving" class="saving-state">
+          <i class="fas fa-spinner fa-spin"></i>
+          جاري الحذف...
+        </span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast-container" *ngIf="showToast">
+  <div class="toast" [attr.data-type]="toastType">
+    <i [class]="getToastIcon()"></i>
+    <span>{{ toastMessage }}</span>
+    <button class="toast-close" (click)="hideToast()">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+</div>
