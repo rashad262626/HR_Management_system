@@ -58,3 +58,8 @@ SQL Server.
 إدارة العقود
 إدارة الفروع والأقسام
 
+
+
+![HR Management System](https://raw.githubusercontent.com/rashad262626/HR_Management_system/main/hr1.png)
+![HR Management System](https://raw.githubusercontent.com/rashad262626/HR_Management_system/main/hr2.png)
+![HR Management System](https://raw.githubusercontent.com/rashad262626/HR_Management_system/main/hr3.png)
